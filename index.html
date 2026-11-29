@@ -1552,6 +1552,7 @@ function setupMusic(onEnergy) {
   audio.crossOrigin = 'anonymous';
   let context, analyser, spectrum, sourceUrl, objectUrl, frame, energy = 0;
   let trackVersion = 0;
+  let playAttempt = 0;
   let customFile;
 
   function setSource() {
@@ -1586,40 +1587,74 @@ function setupMusic(onEnergy) {
     frame = requestAnimationFrame(sample);
   }
 
-  async function play() {
-    if (!sourceUrl) setSource();
-    if (!sourceUrl) return;
-    const version = trackVersion;
+  function updatePlaying() {
+    button.textContent = 'Ⅱ';
+    button.setAttribute('aria-label', '暂停音乐');
+    state.textContent = analyser ? '正在播放 · 粒子随音乐律动' : '正在播放';
+    cancelAnimationFrame(frame);
+    if (analyser) sample();
+  }
+
+  async function enableSpectrum() {
+    const AudioContextType = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextType) return;
     try {
-      if (!context) {
-        context = new AudioContext();
-        analyser = context.createAnalyser();
-        analyser.fftSize = 1024;
-        analyser.smoothingTimeConstant = .48;
-        spectrum = new Uint8Array(analyser.frequencyBinCount);
-        const source = context.createMediaElementSource(audio);
-        source.connect(analyser);
-        analyser.connect(context.destination);
-      }
-      await Promise.all([context.resume(), audio.play()]);
-    } catch (error) {
-      if (version !== trackVersion || error.name === 'AbortError') return;
-      audio.pause();
-      state.textContent = '无法播放，请选择其他音频或重试。';
+      context ??= new AudioContextType();
+      if (context.state !== 'running') await context.resume();
+      if (analyser || context.state !== 'running') return;
+
+      const node = context.createAnalyser();
+      node.fftSize = 1024;
+      node.smoothingTimeConstant = .48;
+      const source = context.createMediaElementSource(audio);
+      source.connect(node);
+      node.connect(context.destination);
+      analyser = node;
+      spectrum = new Uint8Array(node.frequencyBinCount);
+      if (!audio.paused) updatePlaying();
+    } catch {
+      // Audio can still play directly if the browser cannot start Web Audio.
     }
   }
 
+  async function play(fromGesture = false) {
+    if (!sourceUrl) setSource();
+    if (!sourceUrl) return;
+    const version = trackVersion;
+    const attempt = ++playAttempt;
+    if (fromGesture) void enableSpectrum();
+    try {
+      await audio.play();
+      if (!fromGesture && attempt === playAttempt && version === trackVersion) void enableSpectrum();
+    } catch (error) {
+      if (version !== trackVersion || attempt !== playAttempt || error.name === 'AbortError') return;
+      state.textContent = error.name === 'NotAllowedError'
+        ? '点击页面后播放音乐'
+        : '无法播放，请选择其他音频或重试。';
+    }
+  }
+
+  function stopWaitingForGesture() {
+    document.removeEventListener('click', startOnGesture, true);
+    document.removeEventListener('keydown', startOnGesture, true);
+  }
+
+  function startOnGesture(event) {
+    if (!event.isTrusted || button.contains(event.target)) return;
+    if (event.type === 'keydown' && (event.repeat || event.key === 'Escape' || event.ctrlKey || event.altKey || event.metaKey)) return;
+    stopWaitingForGesture();
+    void play(true);
+  }
+
   button.addEventListener('click', () => {
-    if (audio.paused) void play();
-    else audio.pause();
+    stopWaitingForGesture();
+    if (audio.paused) void play(true);
+    else {
+      playAttempt++;
+      audio.pause();
+    }
   });
-  audio.addEventListener('playing', () => {
-    button.textContent = 'Ⅱ';
-    button.setAttribute('aria-label', '暂停音乐');
-    state.textContent = '正在播放 · 粒子随音乐律动';
-    cancelAnimationFrame(frame);
-    sample();
-  });
+  audio.addEventListener('playing', updatePlaying);
   audio.addEventListener('pause', () => {
     if (!audio.paused) return;
     button.textContent = '▶';
@@ -1637,19 +1672,24 @@ function setupMusic(onEnergy) {
     const resume = !audio.paused;
     setSource();
     state.textContent = track.value === 'custom' ? '本地音乐 · 点击播放' : '内置音乐 · 点击播放';
-    if (resume) void play();
+    if (resume) void play(true);
   });
   fileInput.addEventListener('change', () => {
     const file = fileInput.files[0];
     fileInput.value = '';
     if (!file) return;
+    stopWaitingForGesture();
     customFile = file;
     customOption.hidden = false;
     customOption.textContent = file.name;
     track.value = 'custom';
     setSource();
-    void play();
+    void play(true);
   });
+
+  document.addEventListener('click', startOnGesture, true);
+  document.addEventListener('keydown', startOnGesture, true);
+  void play();
 }
 
 const giftArt = {
@@ -2385,7 +2425,7 @@ shareButton.onclick = async () => {
     </section>
     <section class="panel music" id="music-panel" tabindex="-1">
       <h2><span class="section-icon" aria-hidden="true">♫</span>音乐律动</h2>
-      <div class="player"><button class="play" id="play" type="button" aria-label="播放音乐">▶</button><div><select id="track" aria-label="选择音乐"><option value="ambient">氛围版</option><option value="lawrence">劳伦斯</option><option value="one">1号</option><option value="two">2号</option><option value="custom" hidden>本地音乐</option></select><small id="track-state">点击播放音乐</small></div><label class="upload" for="music-file">本地音乐<input id="music-file" type="file" accept="audio/*"></label></div>
+      <div class="player"><button class="play" id="play" type="button" aria-label="播放音乐">▶</button><div><select id="track" aria-label="选择音乐"><option value="ambient">氛围版</option><option value="lawrence">劳伦斯</option><option value="one">1号</option><option value="two">2号</option><option value="custom" hidden>本地音乐</option></select><small id="track-state">正在加载音乐…</small></div><label class="upload" for="music-file">本地音乐<input id="music-file" type="file" accept="audio/*"></label></div>
     </section>
     <section class="panel photos" id="photo-panel">
       <h2><span class="section-icon" aria-hidden="true">▧</span>圣诞相册 <span class="photo-count" id="photo-count">0 张</span></h2>
