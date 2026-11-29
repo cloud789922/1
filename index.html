@@ -150,6 +150,8 @@ input[type=color] { max-width: 90px; cursor: pointer; }
 .gift-library button[aria-pressed=true] { color: #ffe8b8; background: #35334a; border-color: #c9aa74; }
 .gift-library span { font-size: 20px; }
 .gift-library .gift-artwork { display: block; width: 100%; min-width: 0; aspect-ratio: 4/3; object-fit: contain; border-radius: 4px; background: #272739; }
+.gift-photos { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--edge); scroll-margin-top: 86px; }
+.gift-photos h3 { display: flex; align-items: baseline; gap: 8px; margin: 0 0 9px; font-size: 14px; }
 .gesture-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 5px; }
 .gesture-grid div { display: grid; justify-items: center; gap: 3px; padding: 8px 3px; border: 1px solid var(--edge); border-radius: 7px; font-size: 12px; }
 .gesture-grid div.active { border-color: var(--gold); }
@@ -2375,7 +2377,7 @@ shareButton.onclick = async () => {
     </header>
     <section id="blessing-stream" class="blessing-stream" aria-label="纪念弹幕" hidden></section>
     <div class="stage-scene"><label for="setting-scene">冬夜场景</label><select id="setting-scene">
-      <option value="forest">月夜雪林</option><option value="cabin">壁炉小屋</option><option value="aurora">极光山谷</option><option value="dawn">晨曦雪原</option>
+      <option value="forest">星月松林</option><option value="cabin">炉火雪屋</option><option value="aurora">极光长夜</option><option value="dawn">曙光雪原</option>
     </select><button id="fullscreen" type="button" hidden>全屏</button></div>
     <p class="orbit-hint" id="orbit-hint" hidden>拖动雪地转动星河</p>
     <noscript><p class="script-message">请开启 JavaScript 后重新打开星树。</p></noscript>
@@ -2402,9 +2404,15 @@ shareButton.onclick = async () => {
       <p class="hint" id="blessing-hint">散开时显示。</p>
     </section>
     <section class="panel">
-      <h2>礼物清单</h2>
+      <h2>礼物与相册</h2>
       <label class="field" for="gift-theme">礼物主题<select id="gift-theme"><option value="style">时尚心愿</option><option value="game">玩家心愿</option><option value="family">童年心愿</option></select></label>
       <div id="gift-library" class="gift-library" role="group" aria-label="选入礼物星河的礼物"></div>
+      <div class="gift-photos" id="photo-panel">
+        <h3>我的照片 <span class="photo-count" id="photo-count">0 张</span></h3>
+        <div class="thumbs" id="thumbs"></div>
+        <label class="upload add" for="photo-file">＋ 添加照片<input id="photo-file" type="file" accept="image/*" multiple></label>
+        <p class="hint" id="photo-status" aria-live="polite">照片会保存在当前浏览器。</p>
+      </div>
     </section>
     <section class="panel gestures">
       <h2><span class="section-icon" aria-hidden="true">◎</span>手势控制</h2>
@@ -2427,12 +2435,6 @@ shareButton.onclick = async () => {
       <h2><span class="section-icon" aria-hidden="true">♫</span>音乐律动</h2>
       <div class="player"><button class="play" id="play" type="button" aria-label="播放音乐">▶</button><div><select id="track" aria-label="选择音乐"><option value="ambient">氛围版</option><option value="lawrence">劳伦斯</option><option value="one">1号</option><option value="two">2号</option><option value="custom" hidden>本地音乐</option></select><small id="track-state">正在加载音乐…</small></div><label class="upload" for="music-file">本地音乐<input id="music-file" type="file" accept="audio/*"></label></div>
     </section>
-    <section class="panel photos" id="photo-panel">
-      <h2><span class="section-icon" aria-hidden="true">▧</span>圣诞相册 <span class="photo-count" id="photo-count">0 张</span></h2>
-      <div class="thumbs" id="thumbs"></div>
-      <label class="upload add" for="photo-file">＋ 添加照片<input id="photo-file" type="file" accept="image/*" multiple></label>
-      <p class="hint" id="photo-status" aria-live="polite">照片会保存在当前浏览器。</p>
-    </section>
     <section class="panel share-panel">
       <button id="download-wish" class="download-wish" type="button">下载专属网页</button>
       <p class="hint">纪念弹幕、装扮和已加入的照片会随网页文件一起分享。</p>
@@ -2440,7 +2442,7 @@ shareButton.onclick = async () => {
     </section>
   </div>
 </dialog>
-<dialog id="album" aria-label="圣诞相册">
+<dialog id="album" aria-label="礼物与相册">
   <div class="photo-card" tabindex="-1" aria-label="点击照片外侧或按 Escape 关闭">
     <div id="album-empty" class="album-empty" hidden>
       <p>添加照片后，打开礼盒就能看到。</p>
