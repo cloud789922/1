@@ -315,8 +315,8 @@ const palettes = {
 };
 const introPalette = ['#c6a266', '#e8bf76', '#ffe6aa', '#fff0c9', '#dbb679', '#fff9de'];
 const giftModels = Array.from({ length: 25 }, (_, index) => {
-  const angle = index * 2.39996;
-  const distance = 1.56 + (index * 7 % 11) * .053;
+  const angle = index * 2.39996 + Math.sin(index * 1.66) * .13;
+  const distance = 1.47 + (index * 7 % 19) * .047;
   return {
     x: Math.cos(angle) * distance, z: Math.sin(angle) * distance,
     size: .22 + (index * 13 % 19) * .014, angle: angle * .63,
@@ -572,6 +572,7 @@ function drawWinterLandscape(paint, scenery = effects.scenery, landscapeWidth = 
   paint.fillStyle = sky;
   paint.fillRect(0, 0, width, height);
   softPatch(paint, width * .81, ridge * .85, width * .44, ridge * .69, lightSnow ? '#e9afb0' : '#698dcc', .18);
+  softPatch(paint, width * .34, ridge * .83, width * .48, ridge * .29, lightSnow ? '#f4ab9c' : '#567eb9', .23, -.12);
 
   for (const [x, y, size, brightness] of stars) {
     const sx = x * width, sy = y * ridge;
@@ -590,7 +591,23 @@ function drawWinterLandscape(paint, scenery = effects.scenery, landscapeWidth = 
   const haze = paint.createLinearGradient(0, ridge * .91, 0, height * .70);
   haze.addColorStop(0, mountains);
   haze.addColorStop(1, '#192c52');
+  const distantRidge = paint.createLinearGradient(0, ridge * .83, 0, ridge * 1.13);
+  distantRidge.addColorStop(0, lightSnow ? '#5a5677' : '#2e466a');
+  distantRidge.addColorStop(1, mountains);
+  snowHill(paint, width, height, ridge - height * .044, height * .031, 1.97, distantRidge);
   snowHill(paint, width, height, ridge - height * .01, height * .026, .05, haze);
+  for (let i = 0; i < (compact ? 49 : 83); i++) {
+    const x = (i * .618 + .017) % 1;
+    const foot = ridge + height * (.006 + (i * .387 % 1) * .051);
+    const size = height * (.015 + (i * .263 % 1) * .043);
+    paint.fillStyle = i % 3 ? '#0d21378f' : '#162e4885';
+    paint.beginPath();
+    paint.moveTo(x * width, foot - size);
+    paint.lineTo(x * width + size * .24, foot);
+    paint.lineTo(x * width - size * .20, foot);
+    paint.closePath();
+    paint.fill();
+  }
   const terrain = paint.createLinearGradient(0, ridge, width * .16, height);
   terrain.addColorStop(0, snowDark);
   terrain.addColorStop(.49, snowLight);
@@ -601,6 +618,11 @@ function drawWinterLandscape(paint, scenery = effects.scenery, landscapeWidth = 
   foreground.addColorStop(.56, '#708bb40c');
   foreground.addColorStop(1, '#030d2d32');
   snowHill(paint, width, height, height * .665, height * .060, 2.42, foreground);
+  softPatch(paint, width * .51, ridge + height * .083, width * .65, height * .076,
+    lightSnow ? '#f1c4dc' : '#aacff2', .22, -.035);
+  softPatch(paint, width * .62, height * .78, width * .55, height * .084,
+    lightSnow ? '#b2accf' : '#7b9fc8', .25, -.14);
+  softPatch(paint, width * .25, height * .85, width * .44, height * .065, '#09172d', .38, .11);
 
   for (const [i, [x, y, extent]] of snowbanks.entries()) {
     const px = width * x;
@@ -618,6 +640,16 @@ function drawWinterLandscape(paint, scenery = effects.scenery, landscapeWidth = 
       paint.fillRect(px + dx, py + dy, size, size);
       if (size > 1.12) softPatch(paint, px + dx, py + dy, size * 4.3, size * 3.8, color, .27);
     }
+  }
+  paint.globalAlpha = 1;
+  for (let i = 0; i < (compact ? 215 : 345); i++) {
+    const depth = (i * .382 + .015) % 1;
+    const px = width * ((i * .618 + .065) % 1);
+    const py = height * (.57 + depth * .43);
+    const length = .55 + depth * depth * (1 + i % 5);
+    paint.fillStyle = i % 3 ? '#d6eaff' : '#9dc4e2';
+    paint.globalAlpha = .055 + (i % 7) * .023;
+    paint.fillRect(px, py, length, .55 + depth * .45);
   }
   paint.globalAlpha = 1;
 
@@ -838,22 +870,29 @@ function drawSleighBody(opacity) {
 }
 
 function drawAurora(paint, ridge, width) {
-  const ribbon = paint.createLinearGradient(0, ridge * .13, 0, ridge * .80);
-  ribbon.addColorStop(0, '#9dccfb00');
-  ribbon.addColorStop(.53, '#83dbdd27');
-  ribbon.addColorStop(1, '#82f4c88a');
-  for (let band = 0; band < 3; band++) {
-    const y = ridge * (.47 + band * .09);
-    paint.beginPath();
-    paint.moveTo(-.04 * width, y);
-    paint.bezierCurveTo(.22 * width, y - .57 * ridge, .54 * width, y + .31 * ridge, 1.07 * width, y - .24 * ridge);
-    paint.bezierCurveTo(.57 * width, y + .48 * ridge, .22 * width, y - .37 * ridge, -.04 * width, y + .20 * ridge);
-    paint.closePath();
-    paint.globalAlpha = .64 - band * .17;
-    paint.fillStyle = ribbon;
-    paint.fill();
+  softPatch(paint, width * .30, ridge * .43, width * .60, ridge * .31, '#71cbd3', .16, -.16);
+  const bands = [
+    { height: .49, phase: 1.1, width: .31, color: '112,158,247', opacity: .088 },
+    { height: .63, phase: .5, width: .34, color: '136,240,192', opacity: .146 },
+    { height: .72, phase: .13, width: .28, color: '147,215,245', opacity: .093 },
+  ];
+  for (const band of bands) {
+    const curve = (x, offset) => ridge * (band.height - x * .25 +
+      Math.sin(x * 7.9 + band.phase) * .104 + Math.sin(x * 16.1 + band.phase) * .027 -
+      offset * band.width * (.68 + .28 * Math.sin(x * 4.3 + band.phase)));
+    const steps = 48, layers = 23;
+    for (let layer = 0; layer < layers; layer++) {
+      const lower = layer / layers;
+      const upper = (layer + 1.22) / layers;
+      paint.fillStyle = 'rgba(' + band.color + ',' + band.opacity * (1 - lower) ** 2.6 + ')';
+      paint.beginPath();
+      paint.moveTo(0, curve(0, lower));
+      for (let i = 1; i <= steps; i++) paint.lineTo(width * i / steps, curve(i / steps, lower));
+      for (let i = steps; i >= 0; i--) paint.lineTo(width * i / steps, curve(i / steps, upper));
+      paint.closePath();
+      paint.fill();
+    }
   }
-  paint.globalAlpha = 1;
 }
 
 function drawPine(paint, x, foot, size, depth) {
@@ -983,9 +1022,14 @@ const warmHalo = makeHalo('#ffe9a0');
 const worldItems = [];
 let cameraCos = 1, cameraSin = 0, galaxyWidth = 1;
 const giftPapers = {
-  classic: ['#ba203b', '#ef93a8', '#ead7b4', '#ffedce', '#dc3650'],
-  ice: ['#406ba7', '#8bbddd', '#e9eef1', '#cadce9', '#5d91b8'],
-  pink: ['#b8406b', '#ef91aa', '#f4c2c6', '#ffead6', '#ce5d82'],
+  classic: ['#ac2846', '#be6c7c', '#c7a371', '#e5cfad', '#23564e'],
+  ice: ['#2a5b8a', '#649dbc', '#c1dce7', '#d2dce9', '#537ea4'],
+  pink: ['#9f385f', '#c87399', '#d898ae', '#e4bfad', '#9f6586'],
+};
+const giftRibbons = {
+  classic: ['#986736', '#d8a85e', '#f5d38e', '#fff0ba'],
+  ice: ['#6283a2', '#b8d6eb', '#e2eff7', '#fffbec'],
+  pink: ['#a87653', '#dfb28e', '#ffdcc2', '#fff0e6'],
 };
 
 function project(x, y, z) {
@@ -1024,31 +1068,40 @@ function queueLight(point, color, size, opacity, bloom = false, shape = 'glow') 
 const foliage = Array.from({ length: 10 }, (_, tier) => {
   const base = .10 + tier * .489;
   const width = treeRadius * ((treeHeight - base) / treeHeight) ** .92;
-  const count = 22;
+  const count = tier > 6 ? 13 : 21;
+  const crown = [0, Math.min(treeHeight, base + 1.23), 0];
+  const radial = (angle, radius, y) => [Math.cos(angle) * width * radius, y, Math.sin(angle) * width * radius];
   const ring = Array.from({ length: count }, (_, i) => {
-    const angle = i / count * tau + tier * .23;
-    const distance = width * (i % 2 ? .78 + random(.10) : .95 + random(.08));
-    return [Math.cos(angle) * distance, base + random(.10), Math.sin(angle) * distance];
+    const angle = i / count * tau + tier * .37;
+    const tip = radial(angle, .98 + random(.17), base - .10 + random(.19));
+    const gap = radial(angle + (tau / count) * .52, .70 + random(.15), base + .11 + random(.17));
+    return { angle, tip, gap };
   });
-  return ring.map((point, i) => {
-    const next = ring[(i + 1) % count];
-    const crown = [0, Math.min(treeHeight, base + 1.27), 0];
-    const shade = '#' + [12 + i % 4 * 4, 36 + i % 4 * 6, 30 + i % 4 * 4].map(value => value.toString(16).padStart(2, '0')).join('');
-    return { vertices: [crown, point, next], shade };
+  return ring.map(({ angle, tip, gap }, i) => {
+    const left = ring[(i + count - 1) % count].gap;
+    const root = radial(angle, .53, Math.min(treeHeight, base + .68));
+    const shoulder = radial(angle, .85 + random(.08), base + .25 + random(.10));
+    const dark = ['#0d2d26', '#143a30', '#153a2d', '#112c26'][(i + tier) % 4];
+    const needle = ['#34604a', '#285142', '#315942', '#21503d'][(i * 3 + tier) % 4];
+    return { core: [crown, left, tip, gap], root, shoulder, dark, needle };
   });
 }).flat();
-const branchTips = foliage.map(({ vertices }) => vertices[1]);
 
 function addFoliage(t, forming) {
   const opacity = (1 - spread) * (forming ? smoothProgress((t - .76) / 1.48) : 1);
   if (opacity < .025) return;
-  for (const { vertices, shade } of foliage) {
-    face(vertices.map(point => project(...point)), shade, opacity * .93);
-  }
-  for (const [index, tip] of branchTips.entries()) {
-    const point = project(...tip);
-    const lantern = index % 9 === 0;
-    queueLight(point, lantern ? '#fff6dd' : '#dbcfa3', lantern ? 2.7 : 1.18, opacity * (lantern ? .87 : .58), lantern);
+  for (const [index, { core, root, shoulder, dark, needle }] of foliage.entries()) {
+    const [crown, left, tip, gap] = core.map(point => project(...point));
+    face([crown, left, tip, gap], dark, opacity);
+    const branch = project(...root);
+    const ridge = project(...shoulder);
+    face([branch, left, tip, ridge], needle, opacity * .91);
+    face([branch, ridge, tip, gap], dark, opacity * .92);
+    if (frontFacing([branch, left, tip])) {
+      worldItems.push({ depth: (branch.depth + left.depth + tip.depth + ridge.depth) / 4 + .012,
+        frond: [ridge, tip, left, gap], color: index % 8 ? '#a6b78c' : '#ffe6a9',
+        opacity: opacity * (index % 8 ? .52 : .64) });
+    }
   }
 }
 
@@ -1063,6 +1116,55 @@ const iceHalo = makeHalo('#a8e1ff');
 const whiteHalo = makeHalo('#fffaf0');
 const groundShade = makeHalo('#040b20');
 
+function makeBauble(highlight, color, shadow) {
+  const sprite = document.createElement('canvas');
+  sprite.width = sprite.height = 48;
+  const paint = sprite.getContext('2d');
+  const finish = paint.createRadialGradient(17, 17, 2, 25, 27, 23);
+  finish.addColorStop(0, highlight);
+  finish.addColorStop(.35, color);
+  finish.addColorStop(.82, shadow);
+  finish.addColorStop(1, color);
+  paint.fillStyle = '#dab983';
+  paint.fillRect(21, 1, 6, 10);
+  paint.fillStyle = finish;
+  paint.beginPath();
+  paint.arc(24, 27, 19, 0, tau);
+  paint.fill();
+  paint.fillStyle = '#fff9debc';
+  paint.beginPath();
+  paint.ellipse(17, 19, 4.5, 2.1, -.60, 0, tau);
+  paint.fill();
+  return sprite;
+}
+
+const baubleSprites = [
+  makeBauble('#fff3cf', '#e0ad54', '#825127'),
+  makeBauble('#ffc9ba', '#bd3e4b', '#521d3b'),
+  makeBauble('#fff9eb', '#d0dedc', '#4d8392'),
+];
+const baubles = Array.from({ length: 36 }, (_, i) => {
+  const level = .16 + i * .79 / 36;
+  const angle = i * 2.39996 + .35;
+  const radius = treeRadius * level ** .89 * (1.02 + (i % 4) * .029);
+  return {
+    x: Math.cos(angle) * radius, y: treeHeight * (1 - level), z: Math.sin(angle) * radius,
+    scale: .071 + (i % 5) * .008, sprite: baubleSprites[i % baubleSprites.length],
+  };
+});
+
+function addBaubles(t, forming) {
+  if (spread > .77) return;
+  const opacity = 1 - smoothProgress(spread / .77);
+  for (const ornament of baubles) {
+    const light = forming ? smoothProgress((t - .39 - ornament.y / treeHeight * 1.46) / .63) : 1;
+    if (light < .01) continue;
+    const point = project(ornament.x, ornament.y, ornament.z);
+    worldItems.push({ depth: point.depth, point, sprite: ornament.sprite,
+      size: ornament.scale * point.scale, opacity: opacity * light });
+  }
+}
+
 function drawSnowContact() {
   const focus = smoothProgress(1 - spread);
   if (focus < .025) return;
@@ -1071,6 +1173,8 @@ function drawSnowContact() {
   ctx.drawImage(groundShade, x - worldScale * 1.64, y - worldScale * .27, worldScale * 3.28, worldScale * .61);
   ctx.globalAlpha = focus * .16;
   ctx.drawImage(warmHalo, x - worldScale * 1.72, y - worldScale * .14, worldScale * 3.15, worldScale * .66);
+  ctx.globalAlpha = focus * .10;
+  ctx.drawImage(warmHalo, x - worldScale * 2.37, y - worldScale * .31, worldScale * 4.65, worldScale * .99);
   ctx.globalAlpha = 1;
 }
 
@@ -1100,7 +1204,7 @@ function addGarland(t, forming, energy) {
     const point = project(light.x, light.y, light.z);
     const pulse = .79 + .21 * Math.sin(light.phase + t * 2.3);
     queueLight(point, ['#ffb4c5', '#ffe2a0', '#fff6dd'][i % 3],
-      (2.8 + (i % 5) * .86 + energy * 2) * pulse * point.scale / worldScale, alpha * pulse, true, i % 7 === 0 ? 'star' : 'glow');
+      (1.9 + (i % 5) * .66 + energy * 2) * pulse * point.scale / worldScale, alpha * pulse, true, i % 7 === 0 ? 'star' : 'glow');
   }
 }
 
@@ -1110,7 +1214,8 @@ function addParticles(t, forming, energy) {
   const boost = Math.min(1.47, Math.sqrt(effects.density / count));
   for (let i = 0; i < count; i++) {
     const p = particles[i];
-    const sparkle = .70 + .29 * Math.sin(p.phase + t * 1.7);
+    const twinkle = Math.sin(p.phase + t * (1.28 + p.size * .63));
+    const sparkle = .61 + .34 * twinkle;
     const angle = p.angle + t * (.12 + .1 / p.galaxy);
     let x = mix(p.x * (1 + energy * .12), Math.cos(angle) * p.galaxy * galaxyWidth, spread);
     let z = mix(p.z * (1 + energy * .12), Math.sin(angle) * p.galaxy * galaxyWidth, spread);
@@ -1136,8 +1241,9 @@ function addParticles(t, forming, energy) {
     const colors = forming && t < 1.87 ? introPalette : palette;
     const color = spread > .65 && i % 11 === 0 ? '#ff9cba' :
       i % 3 === 0 && effects.palette === 'pine' ? '#fff6dd' : colors[p.color];
-    const size = (p.size * boost + spread * .31 + (light ? 1.6 : 0)) * (1 + energy * .45) * point.scale / worldScale;
-    queueLight(point, color, size, opacity * (light ? 1 : .82), light, effects.shape);
+    const size = (p.size * boost + spread * .28 + (light ? 1.2 + .6 * twinkle : 0)) * (1 + energy * .45) * point.scale / worldScale;
+    const shape = effects.shape === 'glow' && light && i % 2 === 0 ? 'star' : effects.shape;
+    queueLight(point, color, size, opacity * (light ? 1 : .85), light, shape);
   }
 }
 
@@ -1196,6 +1302,22 @@ function paintBox(pose, halfX, halfZ, base, top, paper, ribbons, opacity = 1) {
   return corners;
 }
 
+function addRibbonBow(pose, size, top, ribbon) {
+  const points = [
+    [0, .03, 0], [.15, .30, -.18], [.40, .25, -.10], [.38, .15, .14],
+    [.24, .09, .18], [.18, .21, .035], [.30, .045, .36], [.11, .025, .31],
+  ];
+  for (const side of [-1, 1]) {
+    const [center, peak, outer, edge, lower, fold, tail, notch] = points.map(([x, y, z]) =>
+      pose(x * side * size, top + y * size, z * size));
+    queueFace([center, notch, tail, lower], ribbon[1]);
+    queueFace([center, peak, outer, fold], ribbon[2]);
+    queueFace([fold, outer, edge, lower, center], ribbon[0]);
+    queueFace([center, lower, edge, fold], ribbon[1]);
+  }
+  paintBox(pose, size * .084, size * .092, top, top + size * .115, ribbon[2], false);
+}
+
 function placeControl(button, points, clickable) {
   const xs = points.map(point => point.x);
   const ys = points.map(point => point.y);
@@ -1213,6 +1335,7 @@ function placeControl(button, points, clickable) {
 function addGifts(t, dt) {
   if (giftStage.hidden) return;
   const papers = giftPapers[effects.gift] || giftPapers.classic;
+  const ribbon = giftRibbons[effects.gift] || giftRibbons.classic;
   for (const [i, gift] of giftModels.entries()) {
     const button = stageGifts[i];
     gift.lid = mix(gift.lid, button.classList.contains('is-open') ? 1 : 0, 1 - Math.exp(-dt * 10));
@@ -1230,14 +1353,16 @@ function addGifts(t, dt) {
     const halfZ = size * (.43 + i % 4 * .06);
     const high = size * (.66 + i % 5 * .081);
     const paper = papers[gift.paper];
-    const corners = paintBox(pose, halfX, halfZ, 0, high, paper, true);
+    const corners = paintBox(pose, halfX, halfZ, 0, high, paper, ribbon);
     const lift = gift.lid;
     const lidPose = lift > .008 ? (u, v, w) => {
       const turn = lift * 1.18;
       const offset = w + halfZ;
       return pose(u + lift * .04, high + v * Math.cos(turn) + offset * Math.sin(turn), -halfZ + offset * Math.cos(turn) - v * Math.sin(turn));
     } : (u, v, w) => pose(u, high + v, w);
-    paintBox(lidPose, halfX * 1.06, halfZ * 1.06, -.025, high * .17, paper, true);
+    const lidTop = high * .17;
+    paintBox(lidPose, halfX * 1.06, halfZ * 1.06, -.025, lidTop, paper, ribbon);
+    addRibbonBow(lidPose, size, lidTop, ribbon);
     if (spread < .65) {
       const foot = project(x, -.01, z);
       const shadowX = (halfX + halfZ) * foot.scale * .90;
@@ -1270,14 +1395,24 @@ function addFrames(t, forming) {
     const yaw = angle + spread * Math.atan2(Math.sin(turn), Math.cos(turn));
     const pose = worldPose(x, y, z, yaw, -.08 + Math.sin(i * 1.2 + t * .5) * .10, Math.sin(i * 3.2) * .105);
     const size = .237 + i % 3 * .014 + spread * .035;
-    const corners = paintBox(pose, size, .039, -size, size, '#ddbd90', false, opacity);
+    const corners = paintBox(pose, size, .040, -size, size, '#79523b', false, opacity);
     const front = [corners[3], corners[2], corners[1], corners[0]];
     const visibleSide = frontFacing(front);
     const centerPoint = pose(0, 0, .042);
     if (visibleSide && opacity > .02) {
-      const art = size * .77;
-      const points = [pose(-art, art, .043), pose(art, art, .043), pose(art, -art, .043), pose(-art, -art, .043)];
-      worldItems.push({ depth: front.reduce((sum, p) => sum + p.depth, 0) / 4 + .006, points, artwork: button, opacity });
+      const art = size * .78;
+      const surface = offset => [
+        pose(-offset, offset, .044), pose(offset, offset, .044),
+        pose(offset, -offset, .044), pose(-offset, -offset, .044),
+      ];
+      const inner = surface(size * .89);
+      const points = surface(art);
+      worldItems.push({ depth: front.reduce((sum, p) => sum + p.depth, 0) / 4 + .006,
+        front, inner, points, artwork: button, opacity });
+    } else {
+      const inset = size * .87;
+      face([pose(inset, inset, -.045), pose(-inset, inset, -.045),
+        pose(-inset, -inset, -.045), pose(inset, -inset, -.045)], '#372d32', opacity);
     }
     const behindTree = spread < .48 && centerPoint.depth < y * tiltSin - .27 &&
       Math.abs(centerPoint.x - center) < distance * worldScale * .86;
@@ -1285,11 +1420,11 @@ function addFrames(t, forming) {
   }
 }
 
-function strip(points, along, color) {
+function strip(points, along, color, from = .42, to = .58) {
   const [a, b, c, d] = points;
   const interpolate = (p, q, t) => ({ x: mix(p.x, q.x, t), y: mix(p.y, q.y, t) });
-  const ribbon = along ? [interpolate(a, d, .42), interpolate(b, c, .42), interpolate(b, c, .58), interpolate(a, d, .58)] :
-    [interpolate(a, b, .42), interpolate(a, b, .58), interpolate(d, c, .58), interpolate(d, c, .42)];
+  const ribbon = along ? [interpolate(a, d, from), interpolate(b, c, from), interpolate(b, c, to), interpolate(a, d, to)] :
+    [interpolate(a, b, from), interpolate(a, b, to), interpolate(d, c, to), interpolate(d, c, from)];
   polygon(ribbon);
   ctx.fillStyle = color;
   ctx.fill();
@@ -1298,8 +1433,20 @@ function strip(points, along, color) {
 function drawFrameArt(item) {
   const [a, b, c, d] = item.points;
   ctx.save();
+  for (let i = 0; i < 4; i++) {
+    const j = (i + 1) % 4;
+    polygon([item.front[i], item.front[j], item.inner[j], item.inner[i]]);
+    ctx.fillStyle = ['#ffe0a6', '#bd8e59', '#79513c', '#d3a96d'][i];
+    ctx.fill();
+  }
+  polygon(item.inner);
+  ctx.fillStyle = '#c9a477';
+  ctx.fill();
+  ctx.strokeStyle = '#5f4638';
+  ctx.lineWidth = Math.max(.45, worldScale * .008);
+  ctx.stroke();
   polygon(item.points);
-  ctx.fillStyle = '#fff1e3';
+  ctx.fillStyle = '#fff0d8';
   ctx.fill();
   ctx.strokeStyle = '#78533f';
   ctx.lineWidth = .8;
@@ -1330,23 +1477,44 @@ function drawWorld() {
   ctx.lineCap = 'round';
   for (const item of worldItems) {
     ctx.globalAlpha = item.opacity;
-    if (item.segment) {
+    if (item.frond) {
+      const [ridge, tip, left, right] = item.frond;
+      ctx.beginPath();
+      ctx.moveTo(ridge.x, ridge.y);
+      ctx.lineTo(tip.x, tip.y);
+      for (let i = 1; i <= 3; i++) {
+        const progress = i / 4.5;
+        const x = mix(ridge.x, tip.x, progress);
+        const y = mix(ridge.y, tip.y, progress);
+        const barbs = (1 - progress) * .66;
+        ctx.moveTo(x + (left.x - ridge.x) * barbs, y + (left.y - ridge.y) * barbs);
+        ctx.lineTo(x, y);
+        ctx.lineTo(x + (right.x - ridge.x) * barbs, y + (right.y - ridge.y) * barbs);
+      }
+      ctx.strokeStyle = item.color;
+      ctx.lineWidth = .53;
+      ctx.stroke();
+    } else if (item.segment) {
       const [a, b] = item.segment;
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(b.x, b.y);
-      ctx.strokeStyle = '#ffe4a1';
-      ctx.lineWidth = Math.max(.67, worldScale * .012);
+      ctx.strokeStyle = '#ffdea2';
+      ctx.lineWidth = Math.max(.65, worldScale * .011);
       ctx.stroke();
     } else if (item.point) {
       const { x, y } = item.point;
       const size = item.size;
+      if (item.sprite) {
+        ctx.drawImage(item.sprite, x - size / 2, y - size / 2, size, size);
+        continue;
+      }
       if (item.bloom) {
         const sprite = item.color === '#ffb4c5' || item.color === '#ff9cba' ? roseHalo :
           item.color === '#c1f5ff' || item.color === '#f5fcff' ? iceHalo :
           item.color === '#fff6dd' ? whiteHalo : warmHalo;
-        const radius = size * (size > 7 ? 5.2 : 4.2);
-        ctx.globalAlpha = item.opacity * .78;
+        const radius = size * (size > 7 ? 5.2 : 3.6);
+        ctx.globalAlpha = item.opacity * (size > 7 ? .78 : .63);
         ctx.drawImage(sprite, x - radius, y - radius, 2 * radius, 2 * radius);
         ctx.globalAlpha = item.opacity;
       }
@@ -1368,8 +1536,11 @@ function drawWorld() {
       ctx.fillStyle = item.color;
       ctx.fill();
       if (item.ribbons) {
-        strip(item.points, false, item.lid ? '#ffeec7' : '#e8c782');
-        if (item.lid) strip(item.points, true, '#fff2d1');
+        const [shadow, gold, silk, edge] = item.ribbons;
+        strip(item.points, false, shadow, .407, .590);
+        strip(item.points, false, item.lid ? silk : gold);
+        if (item.lid) strip(item.points, true, silk);
+        strip(item.points, false, edge, .435, .461);
       }
       if (item.shade) {
         polygon(item.points);
@@ -1402,6 +1573,7 @@ function drawScene(t, dt) {
   addFoliage(t, forming);
   addParticles(t, forming, effects.energy);
   addGarland(t, forming, effects.energy);
+  addBaubles(t, forming);
   addGifts(t, dt);
   addFrames(t, forming);
   addStar(t, forming);
