@@ -319,6 +319,10 @@ const galaxyView = `
     float c = cos(a), s = sin(a);
     return vec2(c * p.x - s * p.y, s * p.x + c * p.y);
   }
+  float streamSpin(float r) {
+    return uSpin + uTime * (0.38 / (r + 0.34) - 0.30)
+      + uCollapse * (1.4 + r * 1.4);
+  }
 `;
 
 const galaxyCloudVertex = `
@@ -359,9 +363,10 @@ const galaxyCloudFragment = `
     float r = length(plane);
     if (r > 1.13) return vec3(0.0);
     float edge = 1.0 - smoothstep(0.72, 1.13, r);
-    float grain = dustGrain(plane * 13.8 + vec2(layer * 4.0, layer * 2.9));
-    float filaments = dustNoise(vec2(r * 66.0, atan(plane.y, plane.x) * 5.0 + layer * 4.0));
-    float phase = atan(plane.y, plane.x) - log(r + 0.16) * 2.64 + grain * 0.34 - 0.16;
+    float angle = atan(plane.y, plane.x);
+    float grain = dustGrain(plane * 14.2 + vec2(layer * 4.5, layer * 3.2));
+    float filaments = dustNoise(vec2(r * 74.0, angle * 4.7 + layer * 4.0));
+    float phase = angle - log(r + 0.16) * 2.64 + grain * 0.32 - 0.16;
     float crossArm = sin(phase);
     float broad = exp(-crossArm * crossArm * 4.6);
     float filamentDistance = sin(phase + 0.19 + filaments * 0.15);
@@ -369,15 +374,28 @@ const galaxyCloudFragment = `
     float lane = sin(phase - 0.24 + grain * 0.26);
     float extinction = 1.0 - exp(-lane * lane * 82.0) * (0.57 + grain * 0.38);
     float dust = smoothstep(0.15, 0.91, grain) * (0.58 + filaments * 0.58);
-    float arms = (broad * 0.46 + ridges * 0.30) * extinction * dust * edge;
-    vec3 nebula = mix(vec3(0.20, 0.40, 0.94), vec3(0.77, 0.32, 0.59),
-      smoothstep(0.52, 0.87, grain + filaments * 0.10));
-    vec3 palette = mix(vec3(1.07, 0.69, 0.32), nebula, smoothstep(0.20, 0.77, r));
-    float bulge = exp(-r * 7.3) * (0.63 + filaments * 0.45);
-    float nucleus = exp(-r * r * 181.0) * (0.70 + grain * 0.40);
-    vec3 ambient = vec3(0.24, 0.29, 0.62) * edge * exp(-r * 3.8) * grain * 0.17;
-    return palette * arms + vec3(1.02, 0.58, 0.29) * bulge
-      + vec3(1.72, 1.23, 0.70) * nucleus + ambient;
+    float arms = (broad * 0.29 + ridges * 0.21) * extinction * dust * edge;
+    vec3 palette = mix(vec3(0.14, 0.74, 0.88), vec3(0.63, 0.39, 1.0),
+      smoothstep(0.32, 0.80, grain + 0.10 * sin(angle + r * 7.0)));
+
+    float innerRadius = 0.165 + sin(angle * 3.0 + layer * 1.9) * 0.010 + grain * 0.023;
+    float innerDistance = (r - innerRadius) * (29.0 + filaments * 13.0);
+    float rim = exp(-innerDistance * innerDistance) * (0.27 + grain * 0.89);
+    float rimThreads = smoothstep(0.60, 0.91, sin(r * 151.0 + angle * 2.0 + layer));
+    float ring = rim * (0.55 + rimThreads * 0.59);
+    float haze = exp(-abs(r - 0.28) * 8.2) * grain * 0.20;
+
+    float outerRadius = 0.83 + sin(angle * 2.0 - 0.60) * 0.028 + layer * 0.014;
+    float outerDistance = (r - outerRadius) * 31.0;
+    float rimHaze = exp(-outerDistance * outerDistance) * (0.21 + filaments * 0.34);
+    float rimBreakup = 0.36 + 0.64 * smoothstep(-0.42, 0.93, sin(angle * 2.0 - 0.44));
+    float outerRing = rimHaze * rimBreakup * (0.33 + grain * 0.67);
+    float ignition = smoothstep(0.30, 0.86, uCollapse);
+    float nucleus = exp(-r * r * 142.0) * ignition * (0.76 + grain * 0.54);
+    vec3 cloud = palette * (arms + haze) + vec3(0.39, 0.89, 1.10) * ring * 0.86
+      + vec3(0.31, 0.56, 0.98) * outerRing + vec3(0.89, 1.28, 1.49) * nucleus;
+    float hole = smoothstep(0.062, 0.109, r);
+    return cloud * mix(hole, 1.0, ignition);
   }
 
   void main() {
@@ -392,7 +410,7 @@ const galaxyCloudFragment = `
       float lift = layer * 0.070;
       vec2 plane = vec2(screen.x, (screen.y - lift * sin(uTilt)) / cos(uTilt));
       float thickness = 1.0 - uCollapse * 0.16;
-      plane = rotatePoint(plane / thickness, layer * 0.037 - uSpin - uCollapse * (1.4 + length(plane) * 1.4));
+      plane = rotatePoint(plane / thickness, layer * 0.052 - streamSpin(length(plane)));
       plane *= 1.0 + abs(layer) * 0.095;
       float weight = layer == 0.0 ? 1.0 : 0.31;
       glow += luminousDisk(plane, layer) * weight;
@@ -413,8 +431,8 @@ const galaxyStarVertex = `
   ${galaxyView}
   void main() {
     float r = aOrbit.x;
-    float phase = aOrbit.y + uSpin + uCollapse * (1.4 + r * 1.4);
-    float contraction = 1.0 - uCollapse * (0.15 + r * 0.09);
+    float phase = aOrbit.y + streamSpin(r);
+    float contraction = 1.0 - uCollapse * (0.15 + r * 0.12 + aSpark.z * 0.076);
     float lift = aOrbit.z * (1.0 - uCollapse * 0.66);
     vec2 disk = vec2(cos(phase), sin(phase)) * r * contraction;
     float depth = disk.y * sin(uTilt) - lift * cos(uTilt);
@@ -422,13 +440,14 @@ const galaxyStarVertex = `
     vec2 screen = rotatePoint(projected, uRoll) * (1.0 + depth * 0.13);
     gl_Position = vec4(screen / ${galaxyBounds}, 0.0, 1.0);
     gl_PointSize = max(1.0, aSpark.x * (uResolution / 512.0) * (1.0 + depth * 0.29));
-    vec3 blue = vec3(0.46, 0.64, 1.0);
-    vec3 lavender = vec3(0.87, 0.61, 1.0);
-    vec3 champagne = vec3(1.0, 0.80, 0.56);
-    vec3 armColor = mix(blue, lavender, step(0.76, aSpark.z));
-    vColor = mix(champagne, armColor, smoothstep(0.18, 0.83, r));
+    vec3 cyan = vec3(0.42, 0.87, 1.0);
+    vec3 lavender = vec3(0.79, 0.66, 1.0);
+    vec3 frost = vec3(0.83, 0.98, 1.0);
+    vec3 armColor = mix(cyan, lavender, step(0.72, aSpark.z));
+    vColor = mix(frost, armColor, smoothstep(0.18, 0.83, r));
     float flicker = 0.79 + 0.21 * sin(uTime * (3.0 + aSpark.z * 2.8) + aOrbit.y * 7.2 + r * 23.0);
-    vBrightness = aSpark.y * flicker * (0.86 + depth * 0.36);
+    float aperture = smoothstep(0.058, 0.113, r);
+    vBrightness = aSpark.y * flicker * (0.84 + depth * 0.46) * mix(aperture, 1.0, uCollapse);
     vHalo = smoothstep(2.1, 8.2, aSpark.x);
   }
 `;
@@ -464,7 +483,7 @@ function buildGalaxyStars(count) {
     const dice = randomPoint();
     const core = region < .24;
     const far = region > .93;
-    const radius = core ? .013 + dice ** 1.6 * .61 : far ? .40 + dice * .72 : .055 + dice ** .73 * 1.025;
+    const radius = core ? .12 + dice ** 1.6 * .50 : far ? .40 + dice * .72 : .082 + dice ** .73 * .988;
     const drift = randomPoint() + randomPoint() + randomPoint() - 1.5;
     const baseAngle = Math.log(radius + .16) * 2.64 + (i % 2) * Math.PI;
     const orbit = core || far ? randomPoint() * Math.PI * 2 : baseAngle - .13 + drift * (.43 + radius * .58);
@@ -556,7 +575,7 @@ function makeGalaxyLayer(compact) {
 
 function makeCanvasGalaxy(compact) {
   const dust = buildGalaxyStars(compact ? 4800 : 7400);
-  const palette = ['#ffd59a', '#b9b6eb', '#91b8ff', '#ecafe7'];
+  const palette = ['#bef5ff', '#9edeea', '#81b7ff', '#c9a7ff'];
   return (paint, x, y, radius, view, opacity) => {
     const [spin, tilt, roll, collapse, t] = view;
     const cosTilt = Math.cos(tilt), sinTilt = Math.sin(tilt);
@@ -564,7 +583,7 @@ function makeCanvasGalaxy(compact) {
     paint.save();
     paint.globalCompositeOperation = 'lighter';
     for (let i = 0; i < dust.length; i += 6) {
-      const r = dust[i], phase = dust[i + 1] + spin + collapse * (1.4 + r * 1.4);
+      const r = dust[i], phase = dust[i + 1] + spin + t * (.38 / (r + .34) - .30) + collapse * (1.4 + r * 1.4);
       const distance = r * (1 - collapse * (.15 + r * .09));
       const px = Math.cos(phase) * distance;
       const planeY = Math.sin(phase) * distance;
@@ -586,23 +605,99 @@ function makeCanvasGalaxy(compact) {
       paint.globalAlpha = dust[i + 4] * sparkle * opacity * .75;
       paint.fillRect(sx - size * .5, sy - size * .5, size, size);
     }
-    const core = paint.createRadialGradient(x, y, 0, x, y, radius * .20);
-    core.addColorStop(0, '#fff4c9');
-    core.addColorStop(.21, '#f9b96890');
-    core.addColorStop(1, '#d4823a00');
-    paint.globalAlpha = .68 * opacity;
+    const core = paint.createRadialGradient(x, y, 0, x, y, radius * .25);
+    core.addColorStop(0, '#d7f8ff');
+    core.addColorStop(.23, '#8de5ff90');
+    core.addColorStop(1, '#6879dd00');
+    paint.globalAlpha = collapse ** 2 * .8 * opacity;
     paint.fillStyle = core;
-    paint.fillRect(x - radius * .2, y - radius * .2, radius * .4, radius * .4);
+    paint.fillRect(x - radius * .25, y - radius * .25, radius * .5, radius * .5);
+    paint.globalAlpha = opacity * .58;
+    paint.beginPath();
+    paint.ellipse(x, y, radius * .169, radius * .169 * cosTilt, -roll, 0, Math.PI * 2);
+    paint.strokeStyle = '#8ddcff';
+    paint.lineWidth = Math.max(.6, radius * .021);
+    paint.stroke();
     paint.restore();
   };
+}
+
+const openingOrbitTracks = [
+  { size: .56, phase: -1.01, speed: 1.94, tilt: .041, tail: 2.46, tint: '#6cedf6', light: '#e3fff9' },
+  { size: .76, phase: 1.70, speed: -.98, tilt: -.085, tail: 1.72, tint: '#8295ff', light: '#d9e8ff' },
+  { size: .37, phase: 3.47, speed: 2.69, tilt: .091, tail: 1.32, tint: '#b381fa', light: '#f6e9ff' },
+];
+
+function drawOpeningOrbitTracks(paint, x, y, radius, view, opacity) {
+  if (opacity <= .015 || radius < 10) return;
+  const [spin, tilt, roll, collapse, t] = view;
+  const tiltC = Math.cos(tilt), tiltS = Math.sin(tilt);
+  const rollC = Math.cos(roll), rollS = Math.sin(roll);
+  paint.save();
+  paint.globalCompositeOperation = 'screen';
+  paint.lineCap = 'round';
+  paint.lineJoin = 'round';
+  for (const track of openingOrbitTracks) {
+    const distance = radius * track.size * (1 - collapse * .32);
+    const head = track.phase + spin * .41 + track.speed * (t + collapse ** 2 * 1.25);
+    const trackWidth = Math.max(.72, radius * .010) * (track.speed < 0 ? .70 : 1);
+    const steps = 34;
+    let first, last, depthAtHead;
+    paint.beginPath();
+    for (let i = 0; i <= steps; i++) {
+      const progress = i / steps;
+      const angle = head - Math.sign(track.speed) * track.tail * (1 - progress);
+      const planeX = Math.cos(angle) * distance;
+      const planeY = Math.sin(angle) * distance;
+      const elevation = Math.sin(angle * 1.7 + track.phase) * radius * track.tilt * (1 - collapse * .6);
+      const cameraY = planeY * tiltC + elevation * tiltS;
+      const depth = 1 + planeY / radius * tiltS * .19;
+      const point = {
+        x: x + (planeX * rollC - cameraY * rollS) * depth,
+        y: y - (planeX * rollS + cameraY * rollC) * depth,
+      };
+      if (first) paint.lineTo(point.x, point.y);
+      else {
+        first = point;
+        paint.moveTo(point.x, point.y);
+      }
+      last = point;
+      depthAtHead = depth;
+    }
+    const trail = paint.createLinearGradient(first.x, first.y, last.x, last.y);
+    trail.addColorStop(0, track.tint + '00');
+    trail.addColorStop(.40, track.tint + '38');
+    trail.addColorStop(.78, track.tint + 'b7');
+    trail.addColorStop(1, track.light);
+    const strength = opacity * (.84 + (depthAtHead - 1) * 1.5);
+    paint.strokeStyle = trail;
+    paint.globalAlpha = strength * .27;
+    paint.lineWidth = trackWidth * 4.3;
+    paint.stroke();
+    paint.globalAlpha = strength;
+    paint.lineWidth = trackWidth;
+    paint.stroke();
+
+    const glow = Math.max(4.3, radius * (track.speed < 0 ? .060 : .073));
+    const halo = paint.createRadialGradient(last.x, last.y, 0, last.x, last.y, glow);
+    halo.addColorStop(0, track.light);
+    halo.addColorStop(.22, track.tint + 'aa');
+    halo.addColorStop(1, track.tint + '00');
+    paint.globalAlpha = opacity * .92;
+    paint.fillStyle = halo;
+    paint.fillRect(last.x - glow, last.y - glow, 2 * glow, 2 * glow);
+  }
+  paint.restore();
 }
 
 function createLiveGalaxy(compact) {
   const layer = makeGalaxyLayer(compact);
   let drawFallback;
   return (paint, x, y, radius, t, collapse, opacity) => {
-    const view = [t * .56 + collapse ** 2 * 5.83, .62 + Math.sin(t * 1.74) * .17,
-      .22 - Math.sin(t * 1.24) * .17, collapse, t];
+    const tiltProgress = Math.min(t / 1.75, 1);
+    const rise = tiltProgress * tiltProgress * (3 - 2 * tiltProgress);
+    const view = [t * .48 + collapse ** 2 * 5.3, 1.04 - rise * .68 + collapse * .17,
+      .35 - rise * .47, collapse, t];
     paint.save();
     paint.globalAlpha = opacity;
     if (!layer || !layer(paint, x, y, radius, view)) {
@@ -610,6 +705,7 @@ function createLiveGalaxy(compact) {
       drawFallback(paint, x, y, radius, view, opacity);
     }
     paint.restore();
+    drawOpeningOrbitTracks(paint, x, y, radius, view, opacity);
   };
 }
 
@@ -621,7 +717,7 @@ const giftStage = document.querySelector('#stage-gifts');
 const albumDialog = document.querySelector('#album');
 const reducedSceneMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const tau = Math.PI * 2;
-const opening = { launch: 2.48, landing: 3.69, ignition: 6.97, end: 8.10 };
+const opening = { launch: 3.12, landing: 4.33, ignition: 7.61, end: 8.74 };
 const treeHeight = 5.2;
 const treeRadius = 1.56;
 const cameraDistance = 11;
@@ -1542,7 +1638,7 @@ function openingLaunchPoint() {
 }
 
 function drawOpeningGalaxy(t) {
-  const collapse = smoothProgress((t - .79) / (opening.launch - .79));
+  const collapse = smoothProgress((t - .94) / (opening.launch - .94));
   const launch = openingLaunchPoint();
   const x = mix(width * .5, launch.x, collapse);
   const y = mix(height * .47, launch.y, collapse);
@@ -1551,12 +1647,12 @@ function drawOpeningGalaxy(t) {
   const visibility = 1 - smoothProgress((collapse - .90) / .10);
   paintLiveGalaxy ||= createLiveGalaxy(mobile);
   paintLiveGalaxy(ctx, x, y, radius, t, collapse, visibility);
-  const spark = smoothProgress((collapse - .69) / .31);
+  const spark = smoothProgress((collapse - .34) / .66);
   const halo = Math.max(13, radius * .14, worldScale * .54 * spark);
-  ctx.globalAlpha = .27 + spark * .69;
-  ctx.drawImage(whiteHalo, x - halo, y - halo, halo * 2, halo * 2);
-  ctx.globalAlpha = .36 + spark * .64;
-  ctx.fillStyle = '#fff4d3';
+  ctx.globalAlpha = spark * .96;
+  ctx.drawImage(iceHalo, x - halo, y - halo, halo * 2, halo * 2);
+  ctx.globalAlpha = spark;
+  ctx.fillStyle = '#f5ffff';
   starPath(x, y, Math.max(3.8, Math.min(9, radius * .031), worldScale * .111 * spark), 4, .20);
   ctx.fill();
   ctx.globalAlpha = 1;
@@ -1590,11 +1686,14 @@ function drawIncomingStar(t, landing) {
       ctx.moveTo(previous.x, previous.y);
       ctx.lineTo(x, y);
       const glow = (1 - age) ** 1.55;
-      ctx.strokeStyle = age > .34 ? '#a0a3ff' : '#ecba6b';
+      const warmth = smoothProgress((u - .21) / .70);
+      ctx.strokeStyle = age > .34 ? '#a0a3ff' :
+        'rgb(' + mix(129, 236, warmth) + ',' + mix(206, 186, warmth) + ',' + mix(232, 107, warmth) + ')';
       ctx.lineWidth = 1.4 + glow * 15;
       ctx.globalAlpha = glow * .24;
       ctx.stroke();
-      ctx.strokeStyle = age > .44 ? '#bcdbff' : '#fff2cd';
+      ctx.strokeStyle = age > .44 ? '#d1f9ff' :
+        'rgb(' + mix(209, 255, warmth) + ',' + mix(249, 242, warmth) + ',' + mix(255, 205, warmth) + ')';
       ctx.lineWidth = .65 + glow * 3.9;
       ctx.globalAlpha = glow;
       ctx.stroke();
@@ -1610,7 +1709,10 @@ function drawIncomingStar(t, landing) {
   }
   const { x, y } = previous;
   const radius = Math.max(21, worldScale * .54);
-  ctx.globalAlpha = .95;
+  const warmth = smoothProgress((flight - .28) / .49);
+  ctx.globalAlpha = .95 * (1 - warmth);
+  ctx.drawImage(iceHalo, x - radius, y - radius, radius * 2, radius * 2);
+  ctx.globalAlpha = .95 * warmth;
   ctx.drawImage(warmHalo, x - radius, y - radius, radius * 2, radius * 2);
   ctx.globalAlpha = 1;
   ctx.fillStyle = '#fff7db';
