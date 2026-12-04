@@ -1895,7 +1895,8 @@ function addParticles(t, forming, energy) {
 }
 
 function addStar(t, forming) {
-  const glow = (forming ? smoothProgress((t - opening.ignition + .07) / .38) : 1) * (1 - spread * .28);
+  const treeVisibility = 1 - smoothProgress(spread / .82);
+  const glow = (forming ? smoothProgress((t - opening.ignition + .07) / .38) : 1) * treeVisibility;
   if (glow <= 0) return;
   const centerPoint = project(0, 5.40, 0);
   const angle = Math.atan2(cameraSin, cameraCos) + Math.sin(t * .66) * .39;
