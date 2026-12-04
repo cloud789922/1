@@ -2318,7 +2318,7 @@ function render(now) {
     invalidateScene();
     return;
   }
-  if (lastFrame) elapsed += Math.min(step, 100);
+  if (lastFrame) elapsed += introFinished ? Math.min(step, 100) : step;
   const start = performance.now();
   drawScene(elapsed / 1000, Math.min(step, 100) / 1000);
   lastFrame = now;
