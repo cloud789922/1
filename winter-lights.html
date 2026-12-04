@@ -32,22 +32,47 @@ svg {
   width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.55;
   stroke-linecap: round; stroke-linejoin: round;
 }
-.stage { position: relative; isolation: isolate; height: 100vh; height: 100svh; min-height: 510px; overflow: hidden; background: #081328; }
+.stage {
+  --accent: #f3d69d;
+  --accent-rgb: 243 214 157;
+  position: relative; isolation: isolate; height: 100vh; height: 100svh; min-height: 510px; overflow: hidden; background: #081328;
+}
+.stage[data-scenery="cabin"] { --accent: #ffc398; --accent-rgb: 255 195 152; }
+.stage[data-scenery="aurora"] { --accent: #bdf8df; --accent-rgb: 189 248 223; }
+.stage[data-scenery="dawn"] { --accent: #ffd3cf; --accent-rgb: 255 211 207; }
+.stage::after {
+  content: ""; position: absolute; z-index: 1; inset: 13px; pointer-events: none;
+  background:
+    linear-gradient(90deg,currentColor,transparent) top left / 50px 1px,
+    linear-gradient(currentColor,transparent) top left / 1px 50px,
+    linear-gradient(270deg,currentColor,transparent) top right / 50px 1px,
+    linear-gradient(currentColor,transparent) top right / 1px 50px,
+    linear-gradient(90deg,currentColor,transparent) bottom left / 50px 1px,
+    linear-gradient(0deg,currentColor,transparent) bottom left / 1px 50px,
+    linear-gradient(270deg,currentColor,transparent) bottom right / 50px 1px,
+    linear-gradient(0deg,currentColor,transparent) bottom right / 1px 50px;
+  background-repeat: no-repeat; color: rgb(var(--accent-rgb) / .62);
+}
 #scene { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: grab; }
 .stage[data-orbit=true] #scene { cursor: grab; touch-action: none; }
 #scene:active { cursor: grabbing; }
-.stage-heading { position: absolute; top: clamp(23px,6vh,67px); left: clamp(20px,6vw,100px); max-width: min(48vw,440px); pointer-events: none; }
-.eyebrow { display: flex; align-items: center; gap: .55rem; color: #f1dba0; font-size: 14px; font-weight: 650; letter-spacing: .20em; }
-.eyebrow span { font-size: 21px; }
-h1 { margin: 12px 0 0; font: 400 clamp(42px,6.7vw,106px)/.83 Georgia,serif; letter-spacing: -.065em; text-shadow: 0 7px 32px #050d20, 0 0 50px #eec78024; }
-.title-break { display: none; }
+.stage-heading { position: absolute; z-index: 2; top: clamp(26px,7.1vh,76px); left: clamp(22px,5.8vw,104px); max-width: min(55vw,570px); pointer-events: none; }
+.eyebrow { display: flex; align-items: center; gap: .7rem; color: var(--accent); font-size: 14px; font-weight: 650; letter-spacing: .24em; }
+.eyebrow span { display: grid; place-items: center; width: 30px; height: 30px; border: 1px solid rgb(var(--accent-rgb) / .42); border-radius: 50%; font-size: 16px; line-height: 1; letter-spacing: 0; box-shadow: 0 0 20px rgb(var(--accent-rgb) / .15), inset 0 0 12px rgb(var(--accent-rgb) / .10); }
+.eyebrow::after { content: ""; width: clamp(20px,5vw,68px); height: 1px; background: linear-gradient(90deg,rgb(var(--accent-rgb) / .62),transparent); }
+h1 { margin: 20px 0 0; color: #fff8e9; font: 400 clamp(47px,7vw,112px)/.92 Georgia,serif; letter-spacing: -.072em; text-shadow: 0 7px 27px #050d20, 0 0 45px rgb(var(--accent-rgb) / .17); }
+h1 em { display: block; padding-right: .17em; padding-bottom: .085em; color: var(--accent); font-weight: 400; }
+@supports (background-clip: text) {
+  h1 em { background: linear-gradient(165deg,#fff9e9 14%,var(--accent) 55%,#bf9a68 97%); background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 4px 10px #030914b8); }
+}
 .blessing-stream { position: absolute; z-index: 4; inset: 0; overflow: hidden; pointer-events: none; }
 .blessing-lane { position: absolute; left: 100%; width: max-content; }
 .blessing-message {
   display: block;
   padding: .24em .75em;
   border-radius: 999px;
-  background: #09142bc7;
+  background: linear-gradient(95deg,#09142be8,#172742d9);
+  border: 1px solid rgb(var(--accent-rgb) / .23);
   color: #ffe7b5;
   font-size: clamp(14px,1.55vw,21px);
   text-shadow: 0 0 10px #d8a86c80;
@@ -75,16 +100,56 @@ h1 { margin: 12px 0 0; font: 400 clamp(42px,6.7vw,106px)/.83 Georgia,serif; lett
     border-radius: 12px;
   }
 }
-.countdown { margin: 12px 0 0; color: #c4d0e6; font-size: 12px; font-variant-numeric: tabular-nums; }
-.stage-scene { position: absolute; top: clamp(22px,5.8vh,56px); right: clamp(16px,4.2vw,65px); display: grid; gap: 5px; }
-.stage-scene label { font-size: 12px; color: #d6dfed; }
-.stage-scene select { min-width: 114px; background-color: #0b142cc2; }
-.stage-scene button { position: absolute; right: 0; top: 71px; padding: 5px 8px; background: #0b142cc2; font-size: 12px; }
-.stage-actions { display: flex; gap: 5px; position: absolute; z-index: 8; bottom: max(23px,env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); padding: 6px; border: 1px solid #b7c8ee4d; border-radius: 18px; background: #0b172deb; box-shadow: 0 12px 46px #0007; white-space: nowrap; }
-.stage-actions button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 44px; padding: 0 11px; border-color: transparent; background: transparent; font-size: 14px; }
-.stage-actions button:hover { background: #263657; }
-.stage-actions button[aria-pressed=true] { background: #ebce8c; color: #211b1c; }
-.stage-actions #open-studio { border-color: #b7c8ee42; }
+.countdown { margin: 23px 0 0; display: grid; justify-items: start; gap: 7px; font-variant-numeric: tabular-nums; }
+.countdown-label { color: #d3dff2; font-size: 12px; letter-spacing: .18em; }
+.countdown-parts { display: flex; gap: 6px; }
+.countdown-parts span {
+  min-width: 59px; padding: 7px 8px; border: 1px solid rgb(var(--accent-rgb) / .25); border-radius: 11px;
+  background: linear-gradient(145deg,#1d2e4abf,#0d1833ab); box-shadow: inset 0 1px #ffffff0f;
+  color: #cad6ea; font-size: 11px; text-align: center;
+}
+.countdown-parts b { margin-right: 4px; color: var(--accent); font: 400 23px/1 Georgia,serif; }
+.stage-scene { position: absolute; z-index: 7; top: clamp(22px,5.8vh,56px); right: clamp(16px,4.2vw,65px); display: grid; justify-items: end; gap: 8px; }
+.scene-picker { position: relative; }
+.scene-picker summary, #fullscreen { border: 1px solid rgb(var(--accent-rgb) / .30); background: linear-gradient(135deg,#243658e8,#0b152cee); box-shadow: inset 0 1px #ffffff15,0 9px 28px #0005; }
+.scene-picker summary { display: flex; align-items: center; gap: 10px; padding: 8px 11px 8px 8px; border-radius: 15px; cursor: pointer; list-style: none; }
+.scene-picker summary::-webkit-details-marker { display: none; }
+.scene-picker summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.scene-picker[open] summary, .scene-picker summary:hover, #fullscreen:hover { border-color: var(--accent); }
+.scene-emblem { display: grid; place-items: center; border: 1px solid rgb(var(--accent-rgb) / .24); border-radius: 10px; background: rgb(var(--accent-rgb) / .09); color: var(--accent); width: 36px; height: 36px; font: 21px/1 Georgia,serif; }
+.scene-summary { display: grid; gap: 2px; }
+.scene-summary small { color: #c2cde1; font-size: 11px; }
+.scene-summary strong { color: #fff3dd; font-size: 14px; font-weight: 600; }
+.scene-chevron { width: 7px; height: 7px; margin: -3px 1px 0 7px; border-right: 1px solid var(--accent); border-bottom: 1px solid var(--accent); transform: rotate(45deg); transition: transform .22s ease; }
+.scene-picker[open] .scene-chevron { transform: translateY(3px) rotate(225deg); }
+.scene-options {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 1; width: min(342px,calc(100vw - 36px)); padding: 9px;
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; border: 1px solid rgb(var(--accent-rgb) / .38);
+  border-radius: 17px; background: linear-gradient(145deg,#192743fa,#091327fa); box-shadow: 0 16px 56px #000b;
+  animation: scene-menu-enter .23s ease-out both;
+}
+@keyframes scene-menu-enter { from { opacity: 0; transform: translateY(-7px) scale(.98); } }
+.scene-picker + #fullscreen { display: inline-flex; justify-content: center; align-items: center; gap: 6px; padding: 6px 9px; border-radius: 9px; font-size: 12px; }
+#fullscreen svg { width: 14px; height: 14px; color: var(--accent); }
+.scene-option { min-width: 0; position: relative; display: grid; padding: 4px; gap: 4px; text-align: left; border-radius: 10px; background: #0c162b; }
+.scene-option canvas { display: block; width: 100%; aspect-ratio: 112 / 57; border-radius: 6px; background: #172540; }
+.scene-option span { padding: 3px 17px 4px 5px; color: #e7eaf5; font-size: 13px; }
+.scene-option[aria-pressed=true] { background: rgb(var(--accent-rgb) / .13); border-color: var(--accent); }
+.scene-option[aria-pressed=true]::after { content: "✓"; position: absolute; right: 8px; bottom: 7px; color: var(--accent); font-size: 12px; }
+.stage-actions { display: flex; gap: 5px; position: absolute; z-index: 8; bottom: max(23px,env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); padding: 7px; border: 1px solid rgb(var(--accent-rgb) / .33); border-radius: 22px; background: linear-gradient(155deg,#203152ee,#081327f5 67%); box-shadow: inset 0 1px #ffffff19,0 16px 54px #0009,0 0 34px rgb(var(--accent-rgb) / .11); white-space: nowrap; }
+.stage-actions button { position: relative; display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; padding: 0 14px; border: 1px solid transparent; border-radius: 14px; background: transparent; font-size: 14px; transition: background .2s ease, box-shadow .2s ease, transform .2s ease; }
+.stage-actions button svg { color: var(--accent); }
+.stage-actions button:hover { background: rgb(var(--accent-rgb) / .12); border-color: rgb(var(--accent-rgb) / .24); }
+.stage-actions button:active { transform: scale(.95); }
+.stage-actions button[aria-pressed=true] { background: linear-gradient(145deg,#fff3d6,var(--accent)); color: #211b1c; border-color: #fff3d0; box-shadow: inset 0 1px #fff8e3,0 3px 18px rgb(var(--accent-rgb) / .29); }
+.stage-actions button[aria-pressed=true] svg { color: inherit; }
+.stage-actions #open-studio { border-color: rgb(var(--accent-rgb) / .26); background-color: rgb(var(--accent-rgb) / .07); }
+.dock-meter { display: none; position: absolute; top: 5px; right: 6px; align-items: end; gap: 2px; height: 8px; }
+#open-music[data-playing=true] .dock-meter { display: flex; }
+.dock-meter i { width: 2px; height: 100%; border-radius: 2px; background: var(--accent); transform-origin: bottom; animation: dock-beat .84s alternate infinite; }
+.dock-meter i:nth-child(2) { animation-delay: -.42s; }
+.dock-meter i:nth-child(3) { animation-delay: -.23s; }
+@keyframes dock-beat { from { transform: scaleY(.25); } to { transform: scaleY(1); } }
 .camera-box { position: absolute; bottom: 80px; right: 20px; z-index: 10; width: min(22vw,148px); aspect-ratio: 4/3; overflow: hidden; border-radius: 10px; border: 1px solid #b9ccec57; background: #010711; }
 .camera-box video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
 .camera-feedback { position: absolute; right: 22px; bottom: 59px; z-index: 9; max-width: min(45vw,310px); font-size: 12px; color: #e0e9fb; text-shadow: 0 1px 7px #000; }
@@ -126,14 +191,16 @@ h1 { margin: 12px 0 0; font: 400 clamp(42px,6.7vw,106px)/.83 Georgia,serif; lett
 }
 dialog { padding: 0; color: var(--text); }
 dialog::backdrop { background: #04091bb3; }
-.studio { margin: 0 0 0 auto; width: min(100%,405px); max-width: none; height: 100%; max-height: none; inset: 0 0 0 auto; border: 0; border-left: 1px solid #a8bce94d; background: #101a2f; overflow: auto; }
-.studio::backdrop { background: #04081979; }
-.studio-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 2; background: #111c31; border-bottom: 1px solid var(--edge); padding: 15px 17px; box-shadow: 0 7px 22px #08112480; }
-.studio-header small { color: var(--gold); font-size: 11px; }
-.studio-header h2 { font-size: 21px; margin: 1px 0 0; }
-.studio-header button { width: 40px; height: 40px; font-size: 21px; }
-.sidebar { padding: 12px; display: grid; gap: 11px; }
-.panel { min-width: 0; padding: 13px; border: 1px solid var(--edge); border-radius: 12px; background: #142037; }
+.studio { margin: 0 0 0 auto; width: min(100%,424px); max-width: none; height: 100%; max-height: none; inset: 0 0 0 auto; border: 0; border-left: 1px solid #f5d68e49; background: linear-gradient(160deg,#192843,#0b1429 52%); box-shadow: -22px 0 76px #04071190; overflow: auto; scrollbar-color: #7e7768 #101a2f; }
+.studio[open] { animation: studio-enter .29s cubic-bezier(.2,.7,.3,1) both; }
+@keyframes studio-enter { from { transform: translateX(24px); opacity: 0; } }
+.studio::backdrop { background: #04081991; }
+.studio-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; position: sticky; top: 0; z-index: 2; background: linear-gradient(115deg,#293653,#142039 77%); border-bottom: 1px solid #ebce8c3d; padding: 17px 19px; box-shadow: 0 7px 22px #08112480; }
+.studio-header small { color: var(--gold); font-size: 12px; letter-spacing: .15em; }
+.studio-header h2 { font-size: 22px; margin: 4px 0 0; }
+.studio-header button { width: 40px; height: 40px; font-size: 21px; border-radius: 50%; }
+.sidebar { padding: 14px; display: grid; gap: 12px; }
+.panel { min-width: 0; padding: 14px; border: 1px solid var(--edge); border-radius: 16px; background: linear-gradient(150deg,#1f2c46,#101a2f 85%); box-shadow: inset 0 1px #ffffff0a,0 5px 16px #040a1855; }
 .panel h2 { display: flex; align-items: center; gap: 7px; font-size: 15px; margin: 0 0 11px; }
 .section-icon { color: var(--gold); }
 .field { display: flex; align-items: center; justify-content: space-between; gap: 7px; min-height: 36px; font-size: 14px; }
@@ -181,7 +248,10 @@ small, .hint { color: var(--muted); font-size: 12px; }
 #album.gift-opening::backdrop { animation: gift-backdrop 620ms ease-out; }
 #album.picture-loading .photo-card { opacity: 0; }
 @keyframes gift-backdrop { 0%,32% { opacity: 0; } 100% { opacity: 1; } }
-.photo-card { padding: clamp(6px,1.4vw,12px); border: 1px solid #dcbb7a; border-radius: 12px; background: #c2a575; box-shadow: 0 0 58px #e9c37568,0 25px 75px #0008; }
+.photo-card { position: relative; padding: clamp(8px,1.6vw,16px); border: 1px solid #f8dfad; border-radius: 15px; background: linear-gradient(134deg,#fff0cc,#bf985d 34%,#f5d9a6 62%,#a47947); box-shadow: inset 0 0 0 3px #fff6d830,0 0 55px #e9c37569,0 26px 80px #000a; }
+.photo-card::before, .photo-card::after { content: "✦"; position: absolute; pointer-events: none; line-height: 1; color: #fff9dc; font-size: clamp(15px,2vw,28px); text-shadow: 0 0 8px #fff4c5,0 0 20px #f7c87f; }
+.photo-card::before { top: -.41em; right: -.38em; }
+.photo-card::after { bottom: -.41em; left: -.38em; }
 .photo-card:focus { outline: 0; }
 #large-photo { display: block; width: auto; max-width: min(82vw,800px); max-height: 78svh; border-radius: 5px; }
 .large-gift { width: min(72vw,68svh,345px); aspect-ratio: 1; padding: clamp(10px,2.4vw,18px); text-align: center; box-shadow: 0 0 44px #ffd89770,0 18px 55px #000b; }
@@ -192,20 +262,33 @@ small, .hint { color: var(--muted); font-size: 12px; }
 .large-gift strong { font-size: clamp(13px,3vw,18px); }
 .album-empty { background: #172239; border-radius: 5px; padding: 16px; text-align: center; }
 .album-empty button { min-height: 35px; }
-@media (min-width:800px) { .title-break { display: block; } }
 @media (max-width:680px) {
-  .stage-heading { max-width: 69vw; }
-  h1 { font-size: clamp(35px,10vw,57px); }
-  .countdown { margin-top: 7px; font-size: 10px; }
-  .stage-scene { right: 12px; }
-  .stage-scene select { min-width: 99px; padding: 6px; font-size: 12px; }
-  .stage-scene button { top: 62px; }
+  .stage::after { inset: 8px; }
+  .stage-heading { left: 18px; top: 32px; max-width: 65vw; }
+  .eyebrow { gap: .46rem; font-size: 12px; }
+  .eyebrow span { width: 24px; height: 24px; font-size: 13px; }
+  h1 { margin-top: 12px; font-size: clamp(35px,10.6vw,67px); }
+  .countdown { margin-top: 9px; gap: 5px; }
+  .countdown-label { font-size: 10px; }
+  .countdown-parts { gap: 4px; }
+  .countdown-parts span { min-width: 40px; padding: 4px 5px; font-size: 10px; border-radius: 8px; }
+  .countdown-parts b { font-size: 17px; margin-right: 3px; }
+  .stage-scene { top: 32px; right: 13px; gap: 7px; }
+  .scene-picker summary { gap: 6px; padding: 6px 8px; border-radius: 11px; }
+  .scene-emblem { width: 24px; height: 28px; font-size: 15px; border-radius: 7px; }
+  .scene-summary strong { font-size: 12px; }
+  .scene-summary small { font-size: 10px; }
+  .scene-chevron { margin-left: 3px; }
   .stage-actions { gap: 2px; bottom: max(13px,env(safe-area-inset-bottom)); padding: 4px; }
   .stage-actions button { flex-direction: column; gap: 3px; min-height: 44px; width: clamp(43px,13vw,64px); padding: 0 4px; font-size: 11px; }
   .stage-actions svg { width: 16px; height: 16px; }
   .camera-box { right: 9px; bottom: 68px; width: 80px; }
   .camera-feedback { bottom: 66px; right: 96px; }
   .orbit-hint { bottom: 69px; font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage-actions button, .scene-chevron { transition: none; }
+  .scene-options, .studio[open], .dock-meter i { animation: none; }
 }
 
 
@@ -456,7 +539,7 @@ function softPatch(paint, x, y, wide, high, color, opacity, angle = 0) {
   paint.restore();
 }
 
-function snowHill(paint, y, amplitude, phase, fill) {
+function snowHill(paint, width, height, y, amplitude, phase, fill) {
   paint.beginPath();
   for (let i = 0; i <= 64; i++) {
     const x = i / 64;
@@ -470,10 +553,18 @@ function snowHill(paint, y, amplitude, phase, fill) {
   paint.fill();
 }
 
-function drawWinterLandscape(paint) {
-  const [[zenith, horizon, lowerSky], [snowLight, snowDark], mountains, moonColor] = winterThemes[effects.scenery] || winterThemes.forest;
+function paintSceneThumbnail(canvas, scenery) {
+  const paint = canvas.getContext('2d');
+  paint.setTransform(.25, 0, 0, .25, 0, 0);
+  drawWinterLandscape(paint, scenery, canvas.width * 4, canvas.height * 4, false);
+}
+
+function drawWinterLandscape(paint, scenery = effects.scenery, landscapeWidth = width, landscapeHeight = height, compact = mobile) {
+  const width = landscapeWidth;
+  const height = landscapeHeight;
+  const [[zenith, horizon, lowerSky], [snowLight, snowDark], mountains, moonColor] = winterThemes[scenery] || winterThemes.forest;
   const ridge = height * .457;
-  const lightSnow = effects.scenery === 'dawn';
+  const lightSnow = scenery === 'dawn';
   const sky = paint.createLinearGradient(0, 0, 0, ridge * 1.17);
   sky.addColorStop(0, zenith);
   sky.addColorStop(.81, horizon);
@@ -493,23 +584,23 @@ function drawWinterLandscape(paint) {
   }
   paint.globalAlpha = 1;
 
-  if (effects.scenery === 'aurora') drawAurora(paint, ridge);
-  drawWinterMoon(paint, moonColor, lightSnow);
+  if (scenery === 'aurora') drawAurora(paint, ridge, width);
+  drawWinterMoon(paint, moonColor, lightSnow, width, height, compact);
 
   const haze = paint.createLinearGradient(0, ridge * .91, 0, height * .70);
   haze.addColorStop(0, mountains);
   haze.addColorStop(1, '#192c52');
-  snowHill(paint, ridge - height * .01, height * .026, .05, haze);
+  snowHill(paint, width, height, ridge - height * .01, height * .026, .05, haze);
   const terrain = paint.createLinearGradient(0, ridge, width * .16, height);
   terrain.addColorStop(0, snowDark);
   terrain.addColorStop(.49, snowLight);
   terrain.addColorStop(1, snowDark);
-  snowHill(paint, ridge + height * .045, height * .040, .84, terrain);
+  snowHill(paint, width, height, ridge + height * .045, height * .040, .84, terrain);
   const foreground = paint.createLinearGradient(0, height * .60, 0, height);
   foreground.addColorStop(0, '#607bac0f');
   foreground.addColorStop(.56, '#708bb40c');
   foreground.addColorStop(1, '#030d2d32');
-  snowHill(paint, height * .665, height * .060, 2.42, foreground);
+  snowHill(paint, width, height, height * .665, height * .060, 2.42, foreground);
 
   for (const [i, [x, y, extent]] of snowbanks.entries()) {
     const px = width * x;
@@ -535,8 +626,8 @@ function drawWinterLandscape(paint) {
     const size = height * (.037 + depth * .157) * scale;
     drawPine(paint, x * width, foot, size, depth);
   }
-  if (effects.scenery === 'cabin') {
-    drawCabin(paint, width * (mobile ? .15 : .22), ridge + height * .232, height * (mobile ? .085 : .139));
+  if (scenery === 'cabin') {
+    drawCabin(paint, width * (compact ? .15 : .22), ridge + height * .232, height * (compact ? .085 : .139));
   }
 
   const vignette = paint.createRadialGradient(width * .52, height * .51, width * .19, width * .52, height * .51, Math.hypot(width, height) * .67);
@@ -560,9 +651,9 @@ const forestTrees = [
   [.32,.45,1.13], [.75,.51,1.21], [.81,.43,.71], [.92,.59,1.31], [-.015,.61,1.28],
 ].sort((a, b) => a[1] - b[1]);
 
-function drawWinterMoon(paint, moonColor, dawn) {
-  const x = width * (mobile ? .81 : .74);
-  const y = height * (mobile ? .24 : .141);
+function drawWinterMoon(paint, moonColor, dawn, width, height, compact) {
+  const x = width * (compact ? .81 : .74);
+  const y = height * (compact ? .24 : .141);
   const radius = Math.max(11, Math.min(24, height * .030));
   softPatch(paint, x, y, radius * 4.3, radius * 4.3, '#adccf9', .27);
   softPatch(paint, x, y, radius * 2.3, radius * 2.3, '#e8efff', dawn ? .32 : .52);
@@ -746,7 +837,7 @@ function drawSleighBody(opacity) {
   ctx.fillRect(-28.15, -.4, 1.15, 1.1);
 }
 
-function drawAurora(paint, ridge) {
+function drawAurora(paint, ridge, width) {
   const ribbon = paint.createLinearGradient(0, ridge * .13, 0, ridge * .80);
   ribbon.addColorStop(0, '#9dccfb00');
   ribbon.addColorStop(.53, '#83dbdd27');
@@ -1544,6 +1635,7 @@ const builtinSongs = {
 
 function setupMusic(onEnergy) {
   const button = document.querySelector('#play');
+  const musicControl = document.querySelector('#open-music');
   const fileInput = document.querySelector('#music-file');
   const track = document.querySelector('#track');
   const customOption = track.querySelector('option[value=custom]');
@@ -1590,6 +1682,7 @@ function setupMusic(onEnergy) {
   }
 
   function updatePlaying() {
+    musicControl.dataset.playing = 'true';
     button.textContent = 'Ⅱ';
     button.setAttribute('aria-label', '暂停音乐');
     state.textContent = analyser ? '正在播放 · 粒子随音乐律动' : '正在播放';
@@ -1659,6 +1752,7 @@ function setupMusic(onEnergy) {
   audio.addEventListener('playing', updatePlaying);
   audio.addEventListener('pause', () => {
     if (!audio.paused) return;
+    delete musicControl.dataset.playing;
     button.textContent = '▶';
     button.setAttribute('aria-label', '播放音乐');
     state.textContent = '已暂停';
@@ -1668,6 +1762,7 @@ function setupMusic(onEnergy) {
   });
   audio.addEventListener('error', () => {
     if (!sourceUrl) return;
+    delete musicControl.dataset.playing;
     state.textContent = '无法读取这段音频，请重新选择。';
   });
   track.addEventListener('change', () => {
@@ -1720,6 +1815,12 @@ const $ = selector => document.querySelector(selector);
 const stage = $('.stage');
 const studio = $('#studio');
 const documentShell = document.documentElement.cloneNode(true);
+const sceneSelect = $('#setting-scene');
+const scenePicker = $('#scene-picker');
+const sceneSummary = scenePicker.querySelector('summary');
+const sceneSymbols = { forest: '☾', cabin: '✧', aurora: '≋', dawn: '☀' };
+const sceneCards = new Map();
+let scenePreviewsDrawn = false;
 const starter = document.querySelector('#wish-data');
 let shared = {};
 try { shared = JSON.parse(starter?.textContent || '{}') || {}; } catch {}
@@ -1743,6 +1844,40 @@ try {
 delete settings.recipient;
 delete settings.sender;
 
+for (const option of sceneSelect.options) {
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = 'scene-option';
+  const preview = document.createElement('canvas');
+  preview.width = 224;
+  preview.height = 114;
+  preview.setAttribute('aria-hidden', 'true');
+  const text = document.createElement('span');
+  text.textContent = option.textContent;
+  card.append(preview, text);
+  $('#scene-options').append(card);
+  sceneCards.set(option.value, { card, preview });
+  card.addEventListener('click', () => {
+    sceneSelect.value = option.value;
+    sceneSelect.dispatchEvent(new Event('input'));
+    scenePicker.open = false;
+    sceneSummary.focus({ preventScroll: true });
+  });
+}
+scenePicker.addEventListener('toggle', () => {
+  if (!scenePicker.open || scenePreviewsDrawn) return;
+  for (const [scenery, { preview }] of sceneCards) paintSceneThumbnail(preview, scenery);
+  scenePreviewsDrawn = true;
+});
+scenePicker.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !scenePicker.open) return;
+  scenePicker.open = false;
+  sceneSummary.focus();
+});
+document.addEventListener('pointerdown', event => {
+  if (scenePicker.open && !scenePicker.contains(event.target)) scenePicker.open = false;
+});
+
 for (const [id, key] of Object.entries({
   palette: 'palette', shape: 'shape', gift: 'gift', density: 'density', 'custom-color': 'color', 'setting-scene': 'scenery',
 })) {
@@ -1755,6 +1890,14 @@ for (const [id, key] of Object.entries({
     $('#density-value').textContent = effects.density;
     $('#color-field').hidden = effects.palette !== 'custom';
     if (key === 'gift') syncGiftControl();
+    if (key === 'scenery') {
+      const name = input.selectedOptions[0].textContent;
+      stage.dataset.scenery = effects.scenery;
+      $('#scene-name').textContent = name;
+      $('.scene-emblem').textContent = sceneSymbols[effects.scenery];
+      sceneSummary.setAttribute('aria-label', '冬夜场景：' + name);
+      for (const [scenery, { card }] of sceneCards) card.setAttribute('aria-pressed', String(scenery === effects.scenery));
+    }
     invalidateScene();
   };
   apply();
@@ -1853,18 +1996,23 @@ dedication.addEventListener('input', () => {
   saveSettings();
 });
 
+const countdownLabel = $('.countdown-label');
+const countdownParts = $('.countdown-parts');
+const countdownDigits = countdownParts.querySelectorAll('b');
 function updateCountdown() {
   const now = new Date();
   const year = now.getFullYear();
   const christmas = new Date(year, 11, 25);
-  if (now.getMonth() === 11 && now.getDate() === 25) {
-    $('#christmas-countdown').textContent = '今天是圣诞节';
-    return;
-  }
+  const isChristmas = now.getMonth() === 11 && now.getDate() === 25;
+  countdownLabel.textContent = isChristmas ? '圣诞快乐' : '距圣诞';
+  countdownParts.hidden = isChristmas;
+  if (isChristmas) return;
   if (now > christmas) christmas.setFullYear(year + 1);
   const minutes = Math.floor((christmas - now) / 60000);
-  $('#christmas-countdown').textContent = '距圣诞还有 ' + Math.floor(minutes / 1440) +
-    ' 天 ' + Math.floor(minutes / 60) % 24 + ' 小时 ' + minutes % 60 + ' 分';
+  const units = [Math.floor(minutes / 1440), Math.floor(minutes / 60) % 24, minutes % 60];
+  units.forEach((value, index) => {
+    countdownDigits[index].textContent = String(value).padStart(2, '0');
+  });
 }
 updateCountdown();
 setInterval(updateCountdown, 30000);
@@ -2287,7 +2435,7 @@ if (document.fullscreenEnabled && stage.requestFullscreen) {
     } catch {}
   };
   document.addEventListener('fullscreenchange', () => {
-    fullscreenButton.textContent = document.fullscreenElement ? '退出全屏' : '全屏';
+    fullscreenButton.querySelector('span').textContent = document.fullscreenElement ? '退出全屏' : '全屏';
   });
 }
 studio.addEventListener('click', event => {
@@ -2371,14 +2519,30 @@ shareButton.onclick = async () => {
   <section class="stage" aria-label="冬夜里的互动圣诞树">
     <canvas id="scene"></canvas>
     <header class="stage-heading">
-      <div class="eyebrow"><span aria-hidden="true">✧</span> 冬夜星树</div>
-      <h1>Merry<br class="title-break"> Christmas</h1>
-      <p class="countdown" id="christmas-countdown"></p>
+      <div class="eyebrow"><span aria-hidden="true">✦</span> 冬夜星树</div>
+      <h1>Merry <em>Christmas</em></h1>
+      <div class="countdown" id="christmas-countdown">
+        <span class="countdown-label">距圣诞</span>
+        <div class="countdown-parts">
+          <span><b>00</b>天</span><span><b>00</b>小时</span><span><b>00</b>分</span>
+        </div>
+      </div>
     </header>
     <section id="blessing-stream" class="blessing-stream" aria-label="纪念弹幕" hidden></section>
-    <div class="stage-scene"><label for="setting-scene">冬夜场景</label><select id="setting-scene">
-      <option value="forest">星月松林</option><option value="cabin">炉火雪屋</option><option value="aurora">极光长夜</option><option value="dawn">曙光雪原</option>
-    </select><button id="fullscreen" type="button" hidden>全屏</button></div>
+    <div class="stage-scene">
+      <select id="setting-scene" aria-label="冬夜场景" hidden>
+        <option value="forest">星月松林</option><option value="cabin">炉火雪屋</option><option value="aurora">极光长夜</option><option value="dawn">曙光雪原</option>
+      </select>
+      <details class="scene-picker" id="scene-picker">
+        <summary aria-label="冬夜场景：星月松林">
+          <span class="scene-emblem" aria-hidden="true">☾</span>
+          <span class="scene-summary"><small>冬夜场景</small><strong id="scene-name">星月松林</strong></span>
+          <span class="scene-chevron" aria-hidden="true"></span>
+        </summary>
+        <div class="scene-options" id="scene-options" role="group" aria-label="选择冬夜场景"></div>
+      </details>
+      <button id="fullscreen" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg><span>全屏</span></button>
+    </div>
     <p class="orbit-hint" id="orbit-hint" hidden>拖动雪地转动星河</p>
     <noscript><p class="script-message">请开启 JavaScript 后重新打开星树。</p></noscript>
     <div class="camera-box" id="camera-box" hidden><video id="preview" autoplay playsinline muted></video></div>
@@ -2388,8 +2552,8 @@ shareButton.onclick = async () => {
       <button data-action="tree" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="m12 3 5 7h-2l4 6H5l4-6H7l5-7zm0 13v5"/></svg>汇聚</button>
       <button data-action="scatter" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 2v7m0 6v7M2 12h7m6 0h7M5 5l3 3m8 8 3 3m0-14-3 3m-8 8-3 3"/></svg>散开</button>
       <button data-action="photo"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m3 16 5-5 4 4 2-2 7 6"/><circle cx="16" cy="9" r="1"/></svg>照片</button>
-          <button id="camera" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="m15 10 6-3v10l-6-3"/></svg><span>手势</span></button>
-      <button id="open-music" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M9 17V6l10-2v11M9 17c0 2-5 3-5 1s5-3 5-1zm10-2c0 2-5 3-5 1s5-3 5-1z"/></svg>音乐</button>
+      <button id="camera" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="12" height="12" rx="2"/><path d="m15 10 6-3v10l-6-3"/></svg><span>手势</span></button>
+      <button id="open-music" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M9 17V6l10-2v11M9 17c0 2-5 3-5 1s5-3 5-1zm10-2c0 2-5 3-5 1s5-3 5-1z"/></svg><span class="dock-meter" aria-hidden="true"><i></i><i></i><i></i></span>音乐</button>
       <button id="open-studio" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2"/><circle cx="15" cy="12" r="2"/><circle cx="10" cy="17" r="2"/></svg>装扮</button>
     </div>
     <div id="camera-feedback" class="camera-feedback" aria-live="polite" hidden></div>
