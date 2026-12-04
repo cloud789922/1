@@ -330,9 +330,9 @@ const tiltCos = Math.cos(cameraTilt);
 const tiltSin = Math.sin(cameraTilt);
 const maxParticles = 4300;
 const palettes = {
-  pine: ['#3a9c67', '#69df95', '#b7fcc3', '#ffe7a0', '#85c58e', '#fff3d5'],
-  frost: ['#427eb3', '#67c4f2', '#c1f5ff', '#e8eaff', '#7dbddd', '#f5fcff'],
-  rose: ['#a44470', '#f579a9', '#ffc0d9', '#ffe5ad', '#e68fbd', '#fff2e2'],
+  pine: ['#689f77', '#9ab58a', '#c79958', '#e5b979', '#ffdc96', '#fff1cb'],
+  frost: ['#548cbb', '#7daace', '#89badb', '#add9ed', '#d0effa', '#f3fcff'],
+  rose: ['#a46183', '#c6899b', '#d0929d', '#e9a3ac', '#ffd4b9', '#fff0df'],
 };
 const introPalette = ['#c6a266', '#e8bf76', '#ffe6aa', '#fff0c9', '#dbb679', '#fff9de'];
 const giftModels = Array.from({ length: 25 }, (_, index) => {
@@ -372,16 +372,6 @@ function openingReveal(t, height, duration = .46) {
 function openingRise(t) {
   return smoothProgress((t - opening.landing) / (opening.ignition - opening.landing));
 }
-const particles = Array.from({ length: maxParticles }, (_, i) => {
-  const level = random() ** .79;
-  const angle = random(tau);
-  const distance = treeRadius * level ** .88 * (.55 + random(.47));
-  return {
-    level, x: Math.cos(angle) * distance, z: Math.sin(angle) * distance,
-    angle: random(tau), galaxy: .45 + random(1.95), height: random(4),
-    size: .35 + random(1.15), phase: random(tau), color: Math.floor(random(6)), light: i % 58 === 0,
-  };
-});
 const stars = Array.from({length: 195}, () => [random(), random(), random(1.5) + .25, random()]);
 const snow = Array.from({length: 96}, () => [random(), random(), random(1.7) + .3, random()]);
 const sweepColumns = 40;
@@ -1119,58 +1109,91 @@ function queueLight(point, color, size, opacity, bloom = false, shape = 'glow') 
   worldItems.push({ depth: point.depth, point, color, size, opacity, bloom, shape });
 }
 
-const foliage = Array.from({ length: 10 }, (_, tier) => {
-  const base = .10 + tier * .489;
-  const width = treeRadius * ((treeHeight - base) / treeHeight) ** .92;
-  const count = tier > 6 ? 13 : 21;
-  const crown = [0, Math.min(treeHeight, base + 1.23), 0];
-  const radial = (angle, radius, y) => [Math.cos(angle) * width * radius, y, Math.sin(angle) * width * radius];
+const pineShades = [
+  ['#1a3d31', '#31563e', '#274936', '#728e67'],
+  ['#153729', '#2b513e', '#234635', '#658563'],
+  ['#1d4033', '#3a5e45', '#2b503a', '#819773'],
+  ['#183a2e', '#365940', '#294b38', '#76906a'],
+];
+const foliage = Array.from({ length: 12 }, (_, tier) => {
+  const base = .16 + tier * .42 + .045 * Math.sin(tier * 1.78);
+  const top = Math.min(treeHeight, base + .64);
+  const radius = treeRadius * 1.04 * (1 - base / treeHeight) ** .79;
+  const count = tier < 6 ? 19 : tier < 9 ? 15 : 12;
+  const radial = (angle, distance, y) => [Math.cos(angle) * radius * distance, y, Math.sin(angle) * radius * distance];
   const ring = Array.from({ length: count }, (_, i) => {
-    const angle = i / count * tau + tier * .37;
-    const tip = radial(angle, .98 + random(.17), base - .10 + random(.19));
-    const gap = radial(angle + (tau / count) * .52, .70 + random(.15), base + .11 + random(.17));
-    return { angle, tip, gap };
+    const angle = i / count * tau + tier * .71 + random(.13);
+    const branchWidth = .99 + random(.17);
+    const y = base - .082 + random(.18) + .046 * Math.sin(angle * 2.8 + tier);
+    const rim = angle + tau / count * .50;
+    return {
+      tip: radial(angle, branchWidth, y), ridge: radial(angle, branchWidth * .82, y + .29),
+      gap: radial(rim, .79 + random(.09), base + .15 + random(.09)),
+      root: radial(rim, tier === 11 ? .015 : .55 + random(.08), top),
+    };
   });
-  return ring.map(({ angle, tip, gap }, i) => {
-    const left = ring[(i + count - 1) % count].gap;
-    const root = radial(angle, .53, Math.min(treeHeight, base + .68));
-    const shoulder = radial(angle, .85 + random(.08), base + .25 + random(.10));
-    const dark = ['#0d2d26', '#143a30', '#153a2d', '#112c26'][(i + tier) % 4];
-    const needle = ['#34604a', '#285142', '#315942', '#21503d'][(i * 3 + tier) % 4];
-    return { core: [crown, left, tip, gap], root, shoulder, dark, needle };
+  return ring.map(({ tip, ridge, gap, root }, i) => {
+    const previous = ring[(i + count - 1) % count];
+    const shades = pineShades[(i * 7 + tier) % pineShades.length];
+    return { tip, ridge, left: previous.gap, right: gap, upperLeft: previous.root, upperRight: root, shades,
+      texture: ((i + tier * 3) * .61803398875) % 1 };
   });
 }).flat();
 
 function addFoliage(t, forming) {
   const focus = 1 - spread;
   if (focus < .025) return;
-  for (const [index, { core, root, shoulder, dark, needle }] of foliage.entries()) {
-    const opacity = focus * (forming ? openingReveal(t - .28, core[2][1], .63) : 1);
+  for (const branch of foliage) {
+    const opacity = focus * (forming ? openingReveal(t - .28, branch.tip[1], .63) : 1);
     if (opacity < .025) continue;
-    const [crown, left, tip, gap] = core.map(point => project(...point));
-    face([crown, left, tip, gap], dark, opacity);
-    const branch = project(...root);
-    const ridge = project(...shoulder);
-    face([branch, left, tip, ridge], needle, opacity * .91);
-    face([branch, ridge, tip, gap], dark, opacity * .92);
-    if (frontFacing([branch, left, tip])) {
-      worldItems.push({ depth: (branch.depth + left.depth + tip.depth + ridge.depth) / 4 + .012,
-        frond: [ridge, tip, left, gap], color: index % 8 ? '#a6b78c' : '#ffe6a9',
-        opacity: opacity * (index % 8 ? .52 : .64) });
-    }
+    const left = project(...branch.left), right = project(...branch.right);
+    const upperLeft = project(...branch.upperLeft), upperRight = project(...branch.upperRight);
+    if (!frontFacing([upperLeft, left, right])) continue;
+    const tip = project(...branch.tip), ridge = project(...branch.ridge);
+    const [shade, sunlit, side, needles] = branch.shades;
+    const depth = (tip.depth + ridge.depth + left.depth + right.depth) / 4;
+    const stem = {
+      x: mix(ridge.x, (upperLeft.x + upperRight.x) * .5, .53),
+      y: mix(ridge.y, (upperLeft.y + upperRight.y) * .5, .53),
+    };
+    worldItems.push({ depth: depth - .025, points: [upperLeft, left, tip, right, upperRight], color: shade, opacity });
+    worldItems.push({ depth, frond: { stem, ridge, tip, left, right, sunlit, side, texture: branch.texture },
+      color: needles, opacity });
   }
 }
 
-const ambientLights = Array.from({ length: 61 }, (_, i) => {
-  const level = .09 + i / 67;
-  const angle = i * 2.39996;
-  const distance = treeRadius * level ** .90 * 1.07;
-  return { x: Math.cos(angle) * distance, y: treeHeight * (1 - level), z: Math.sin(angle) * distance, phase: random(tau) };
+const particles = Array.from({ length: maxParticles }, (_, i) => {
+  const branch = foliage[Math.floor((i * .61803398875 % 1) * foliage.length)];
+  const along = random() ** .65;
+  const side = i % 2 ? branch.left : branch.right;
+  const edge = random(.69);
+  const [x, y, z] = branch.tip.map((value, axis) =>
+    mix(mix(branch.ridge[axis], value, along), side[axis], edge));
+  const outward = 1.02 + random(.074);
+  const radius = .37 + 2.11 * random() ** .57;
+  const angle = random(tau);
+  const tone = i % 20;
+  return {
+    x: x * outward, y: y + random(.085) - .026, z: z * outward, radius, angle,
+    float: 1.42 + random(1.75), orbitSpeed: .11 + .23 / (radius + .40),
+    wave: (i % 2 ? 1 : -1) * (.22 + radius * .27),
+    size: .53 + random() ** 1.55 * .91, phase: random(tau),
+    tone: tone < 5 ? tone % 2 : tone < 17 ? 2 + tone % 3 : 5,
+    light: i % 39 === 0,
+  };
 });
 const roseHalo = makeHalo('#ff829d');
 const iceHalo = makeHalo('#a8e1ff');
 const whiteHalo = makeHalo('#fffaf0');
 const groundShade = makeHalo('#040b20');
+let customParticleHalo, customParticleColor;
+
+const branchLights = foliage.filter((_, i) => i * 13 % 31 < 10).map(({ tip, ridge }, i) => {
+  const position = .25 + (i * .618 % 1) * .66;
+  const [x, y, z] = tip.map((value, axis) => mix(ridge[axis], value, position));
+  return { x: x * 1.044, y: y + .074, z: z * 1.044,
+    strength: .58 + (i * .382 % 1) * .42, phase: random(tau) };
+});
 
 function makeBauble(highlight, color, shadow) {
   const sprite = document.createElement('canvas');
@@ -1341,69 +1364,101 @@ function drawOpeningSparks(point, age, crown) {
   ctx.globalAlpha = 1;
 }
 
+const garland = Array.from({ length: 201 }, (_, i) => {
+  const progress = i / 200;
+  const angle = -progress * tau * 6.75;
+  const radius = treeRadius * (1 - progress) ** .89 * (1.03 + Math.cos(angle * 1.67) * .022);
+  const sag = Math.sin(angle * 2.17) * .039 * (1 - progress);
+  return [Math.cos(angle) * radius, .21 + progress * 4.95 + sag, Math.sin(angle) * radius];
+});
+
 function addGarland(t, forming, energy) {
-  const count = 236;
+  if (spread > .97) return;
   const head = forming ? openingRise(t - .09) : 1;
   const threadGlow = forming ? smoothProgress((t - opening.landing - .12) / .74) : 1;
+  const end = Math.floor((garland.length - 1) * head);
+  const opacity = threadGlow * (1 - spread) ** 2;
   let previous;
-  for (let i = 0; i <= Math.floor(count * head); i++) {
-    const progress = i / count;
-    const angle = -progress * tau * 7.3;
-    const distance = treeRadius * (1 - progress) ** .89 * 1.03;
-    const point = project(Math.cos(angle) * distance, .11 + progress * 5.04, Math.sin(angle) * distance);
+  for (let i = 0; i <= end; i++) {
+    const point = project(...garland[i]);
     if (previous) {
-      worldItems.push({ depth: (previous.depth + point.depth) / 2, segment: [previous, point], opacity: threadGlow * mix(.79, .16, spread) });
+      worldItems.push({ depth: (previous.depth + point.depth) / 2, segment: [previous, point],
+        color: '#eaca89', strokeWidth: .68, opacity: opacity * .37 });
     }
-    if (i % 4 === 0 && spread < .98) {
-      const flare = .7 + .30 * Math.sin(i * 2.31 + t * 2.5);
-      queueLight(point, '#fff2c1', (1.3 + flare + energy) * point.scale / worldScale, threadGlow * (1 - spread), i % 12 === 0);
+    if (i % 5 === 0) {
+      const flare = .74 + .26 * Math.sin(i * 1.77 + t * 2.28);
+      queueLight(point, '#ffedc3', (1.22 + flare + energy * .6) * point.scale / worldScale, opacity * flare, i % 20 === 0);
     }
     previous = point;
-  }
-  for (const [i, light] of ambientLights.entries()) {
-    const alpha = (1 - spread) * (forming ? openingReveal(t - .10, light.y) : 1);
-    if (alpha < .025) continue;
-    const point = project(light.x, light.y, light.z);
-    const pulse = .79 + .21 * Math.sin(light.phase + t * 2.3);
-    queueLight(point, ['#ffb4c5', '#ffe2a0', '#fff6dd'][i % 3],
-      (1.9 + (i % 5) * .66 + energy * 2) * pulse * point.scale / worldScale, alpha * pulse, true, i % 7 === 0 ? 'star' : 'glow');
   }
 }
 
 function addParticles(t, forming, energy) {
-  const palette = palettes[effects.palette] || [effects.color, effects.color, effects.color, '#ffe7a0', effects.color, '#fff3d5'];
+  const palette = palettes[effects.palette] || Array(6).fill(effects.color);
+  if (effects.palette === 'custom' && effects.color !== customParticleColor) {
+    customParticleColor = effects.color;
+    customParticleHalo = makeHalo(customParticleColor);
+  }
+  const halo = effects.palette === 'rose' ? roseHalo : effects.palette === 'frost' ? iceHalo :
+    effects.palette === 'custom' ? customParticleHalo : warmHalo;
   const count = Math.min(effects.density, particleBudget);
-  const boost = Math.min(1.47, Math.sqrt(effects.density / count));
+  const boost = Math.min(1.17, (effects.density / count) ** .24);
+  const canopyGlow = (1 - spread) ** 2;
+  if (canopyGlow > .025) {
+    const bulbs = Math.min(branchLights.length, Math.round(19 + effects.density * .012));
+    for (let i = 0; i < bulbs; i++) {
+      const light = branchLights[i];
+      const reveal = forming ? openingReveal(t - .13, light.y) : 1;
+      if (reveal < .025) continue;
+      const pulse = .81 + .19 * Math.sin(light.phase + t * 2.36);
+      const point = project(light.x, light.y, light.z);
+      const size = (1.21 + light.strength + energy * .48) * pulse * point.scale / worldScale;
+      queueLight(point, palette[i % 3 ? 4 : 5], size, canopyGlow * reveal * pulse, halo,
+        effects.shape === 'glow' && i % 11 === 0 ? 'star' : effects.shape);
+    }
+  }
   for (let i = 0; i < count; i++) {
     const p = particles[i];
-    const height = treeHeight * (1 - p.level);
-    const travel = forming ? (t - opening.landing - height * .428 - p.phase * .039) / .74 : 1;
+    const travel = forming ? (t - opening.landing - p.y * .428 - p.phase * .039) / .74 : 1;
     if (travel <= 0) continue;
-    const twinkle = Math.sin(p.phase + t * (1.28 + p.size * .63));
-    const sparkle = .61 + .34 * twinkle;
-    const angle = p.angle + t * (.12 + .1 / p.galaxy);
-    let x = mix(p.x * (1 + energy * .12), Math.cos(angle) * p.galaxy * galaxyWidth, spread);
-    let z = mix(p.z * (1 + energy * .12), Math.sin(angle) * p.galaxy * galaxyWidth, spread);
-    let y = mix(height, p.height + Math.sin(t + p.phase) * .16, spread);
-    let opacity = sparkle;
+    const angle = p.angle + t * p.orbitSpeed;
+    const radius = p.radius * galaxyWidth;
+    const scatteredX = Math.cos(angle) * radius;
+    const scatteredZ = Math.sin(angle) * radius * .71;
+    const scatteredY = p.float + Math.sin(p.phase * .21 + angle) * p.wave;
+    const twinkle = .5 + .5 * Math.sin(p.phase + t * (1.31 + p.size * .73));
+    const shimmer = .51 + .32 * twinkle;
+    let x = mix(p.x * (1 + energy * .036), scatteredX, spread);
+    let z = mix(p.z * (1 + energy * .036), scatteredZ, spread);
+    let y = mix(p.y, scatteredY, spread);
+    let opacity = shimmer;
     if (travel < 1) {
       const settle = smoothProgress(travel);
-      const spiral = -height * 4.3 + (t - opening.landing) * 7.5 + p.phase * .62;
-      const distance = Math.hypot(p.x, p.z) + (1 - settle) * (.25 + p.size * .14);
+      const spiral = -p.y * 4.3 + (t - opening.landing) * 7.5 + p.phase * .62;
+      const distance = Math.hypot(p.x, p.z) + (1 - settle) * (.20 + p.size * .12);
       x = mix(Math.cos(spiral) * distance, x, settle);
       z = mix(Math.sin(spiral) * distance, z, settle);
-      y = mix(Math.max(.035, height - .91 - p.size * .24), y, settle);
+      y = mix(Math.max(.035, p.y - .75 - p.size * .23), y, settle);
       opacity *= smoothProgress(travel * 5);
     }
     const point = project(x, y, z);
     if (point.x < -10 || point.x > width + 10 || point.y < -10 || point.y > height + 10) continue;
-    const light = p.light || spread > .5 && i % 31 === 0;
     const colors = travel < .76 ? introPalette : palette;
-    const color = spread > .65 && i % 11 === 0 ? '#ff9cba' :
-      i % 3 === 0 && effects.palette === 'pine' ? '#fff6dd' : colors[p.color];
-    const size = (p.size * boost + spread * .28 + (light ? 1.2 + .6 * twinkle : 0)) * (1 + energy * .45) * point.scale / worldScale;
-    const shape = effects.shape === 'glow' && light && i % 2 === 0 ? 'star' : effects.shape;
-    queueLight(point, color, size, opacity * (light ? 1 : .85), light, shape);
+    const color = colors[p.light ? 5 : p.tone];
+    const perspective = Math.min(1.48, point.scale / worldScale);
+    const size = (p.size * boost + spread * .22 + (p.light ? .55 + .54 * twinkle : 0)) * (1 + energy * .28) * perspective;
+    const shape = effects.shape === 'glow' && p.light && twinkle > .77 ? 'star' : effects.shape;
+    queueLight(point, color, size, opacity * (p.light ? 1 : .87), p.light ? halo : false, shape);
+    if (p.light && spread > .48 && twinkle > .45) {
+      const tailAngle = angle - .075 - twinkle * .045;
+      const tail = project(mix(p.x, Math.cos(tailAngle) * radius, spread), y - .014,
+        mix(p.z, Math.sin(tailAngle) * radius * .71, spread));
+      const middle = { x: mix(tail.x, point.x, .61), y: mix(tail.y, point.y, .61) };
+      worldItems.push({ depth: point.depth - .018, segment: [tail, middle], color, strokeWidth: .56,
+        opacity: spread * opacity * .19 });
+      worldItems.push({ depth: point.depth - .009, segment: [middle, point], color, strokeWidth: .84,
+        opacity: spread * opacity * .49 });
+    }
   }
 }
 
@@ -1642,29 +1697,49 @@ function drawWorld() {
   for (const item of worldItems) {
     ctx.globalAlpha = item.opacity;
     if (item.frond) {
-      const [ridge, tip, left, right] = item.frond;
+      const { stem, ridge, tip, left, right, sunlit, side, texture } = item.frond;
       ctx.beginPath();
-      ctx.moveTo(ridge.x, ridge.y);
+      ctx.moveTo(stem.x, stem.y);
+      ctx.quadraticCurveTo(left.x, mix(left.y, stem.y, .49), left.x, left.y);
+      ctx.quadraticCurveTo(mix(left.x, tip.x, .50), mix(left.y, tip.y, .72), tip.x, tip.y);
+      ctx.quadraticCurveTo(ridge.x, ridge.y, stem.x, stem.y);
+      ctx.fillStyle = sunlit;
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(stem.x, stem.y);
+      ctx.quadraticCurveTo(ridge.x, ridge.y, tip.x, tip.y);
+      ctx.quadraticCurveTo(mix(tip.x, right.x, .56), mix(tip.y, right.y, .37), right.x, right.y);
+      ctx.quadraticCurveTo(right.x, mix(right.y, stem.y, .61), stem.x, stem.y);
+      ctx.fillStyle = side;
+      ctx.fill();
+      ctx.globalAlpha = item.opacity * (.28 + texture * .22);
+      ctx.beginPath();
+      ctx.moveTo(stem.x, stem.y);
       ctx.lineTo(tip.x, tip.y);
-      for (let i = 1; i <= 3; i++) {
-        const progress = i / 4.5;
-        const x = mix(ridge.x, tip.x, progress);
-        const y = mix(ridge.y, tip.y, progress);
-        const barbs = (1 - progress) * .66;
-        ctx.moveTo(x + (left.x - ridge.x) * barbs, y + (left.y - ridge.y) * barbs);
-        ctx.lineTo(x, y);
-        ctx.lineTo(x + (right.x - ridge.x) * barbs, y + (right.y - ridge.y) * barbs);
+      for (let i = 1; i <= 13; i++) {
+        const progress = (.3 + i + texture * .74) / 15.2;
+        const x = mix(stem.x, tip.x, progress);
+        const y = mix(stem.y, tip.y, progress);
+        const edge = i % 2 ? left : right;
+        const reach = Math.sin(progress * Math.PI) * (.27 + (i * 3 % 5) * .14);
+        const sweepX = (tip.x - stem.x) * (.09 + texture * .10);
+        const sweepY = (tip.y - stem.y) * (.13 + texture * .08);
+        const dx = (edge.x - ridge.x) * reach;
+        const dy = (edge.y - ridge.y) * reach;
+        ctx.moveTo(x, y);
+        ctx.quadraticCurveTo(x + dx * .41, y + dy * .39 + sweepY * .32,
+          x + dx + sweepX, y + dy + sweepY);
       }
       ctx.strokeStyle = item.color;
-      ctx.lineWidth = .53;
+      ctx.lineWidth = .58;
       ctx.stroke();
     } else if (item.segment) {
       const [a, b] = item.segment;
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(b.x, b.y);
-      ctx.strokeStyle = item.openingStroke ? '#fff0bf' : '#ffdea2';
-      ctx.lineWidth = item.openingStroke ?? Math.max(.65, worldScale * .011);
+      ctx.strokeStyle = item.color || '#fff0bf';
+      ctx.lineWidth = item.openingStroke ?? item.strokeWidth ?? Math.max(.65, worldScale * .011);
       if (item.openingStroke > 1) {
         ctx.globalAlpha = item.opacity * .21;
         ctx.lineWidth = item.openingStroke * 2.8;
@@ -1683,16 +1758,14 @@ function drawWorld() {
         continue;
       }
       if (item.bloom) {
-        const sprite = item.color === '#ffb4c5' || item.color === '#ff9cba' ? roseHalo :
-          item.color === '#c1f5ff' || item.color === '#f5fcff' ? iceHalo :
-          item.color === '#fff6dd' ? whiteHalo : warmHalo;
-        const radius = size * (size > 7 ? 5.2 : 3.6);
-        ctx.globalAlpha = item.opacity * (size > 7 ? .78 : .63);
+        const sprite = item.bloom === true ? (item.color === '#fff6dd' ? whiteHalo : warmHalo) : item.bloom;
+        const radius = size * (size > 7 ? 5.2 : 2.8);
+        ctx.globalAlpha = item.opacity * (size > 7 ? .78 : .44);
         ctx.drawImage(sprite, x - radius, y - radius, 2 * radius, 2 * radius);
         ctx.globalAlpha = item.opacity;
       }
       ctx.fillStyle = item.color;
-      if (item.shape === 'star' || item.shape === 'diamond') {
+      if (size >= .92 && (item.shape === 'star' || item.shape === 'diamond')) {
         starPath(x, y, size * 1.44, 4, item.shape === 'star' ? .22 : .015);
         ctx.fill();
       } else if (size > 2) {
